@@ -217,13 +217,96 @@ Java_com_hcode91_stableandroid_SdNative_isLoaded(JNIEnv*, jclass) {
 // init: RGB bytes (w*h*3); mask: one byte per pixel (w*h), 255 = repaint.
 // Generates batchCount images (seeds seed, seed+1, ...) and returns their RGB
 // bytes concatenated (n * w*h*3); n can be smaller if stopped early.
+JNIEXPORT jboolean JNICALL
+Java_com_hcode91_stableandroid_SdNative_loadControlNet(JNIEnv* env, jclass, jstring jpath) {
+    ensure_callbacks();
+    std::lock_guard<std::mutex> lock(g_ctx_mutex);
+    if (!g_ctx) return JNI_FALSE;
+    std::string path = jstr(env, jpath);
+    if (path.empty()) return JNI_FALSE;
+    push_log("I loading ControlNet: " + path);
+    return sd_ctx_load_control_net(g_ctx, path.c_str()) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_hcode91_stableandroid_SdNative_unloadControlNet(JNIEnv*, jclass) {
+    std::lock_guard<std::mutex> lock(g_ctx_mutex);
+    if (g_ctx && sd_ctx_has_control_net(g_ctx)) {
+        sd_ctx_unload_control_net(g_ctx);
+        push_log("I ControlNet unloaded");
+    }
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_hcode91_stableandroid_SdNative_hasControlNet(JNIEnv*, jclass) {
+    std::lock_guard<std::mutex> lock(g_ctx_mutex);
+    return (g_ctx && sd_ctx_has_control_net(g_ctx)) ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT jbyteArray JNICALL
-Java_com_hcode91_stableandroid_SdNative_inpaint(JNIEnv* env, jclass, jbyteArray jinit, jbyteArray jmask,
-                                                jint width, jint height, jstring jprompt,
-                                                jstring jneg, jint steps, jfloat cfg, jfloat strength,
-                                                jlong seed, jint sampler, jint scheduler, jint clipSkip,
-                                                jboolean vaeTiling, jint batchCount, jstring jlora,
-                                                jfloat loraStrength) {
+Java_com_hcode91_stableandroid_SdNative_upscale(JNIEnv* env, jclass, jbyteArray jrgb, jint width, jint height,
+                                                jstring jmodelPath, jint threads, jstring jbackend,
+                                                jint factor, jintArray joutSize) {
+    ensure_callbacks();
+    if (!jrgb || width <= 0 || height <= 0) {
+        throw_java(env, "Invalid input image for upscale.");
+        return nullptr;
+    }
+    const size_t npx = (size_t)width * (size_t)height;
+    if ((size_t)env->GetArrayLength(jrgb) != npx * 3) {
+        throw_java(env, "Upscale input byte size mismatch.");
+        return nullptr;
+    }
+    std::vector<uint8_t> in_rgb(npx * 3);
+    env->GetByteArrayRegion(jrgb, 0, (jsize)in_rgb.size(), reinterpret_cast<jbyte*>(in_rgb.data()));
+
+    std::string model_path = jstr(env, jmodelPath);
+    std::string backend = jstr(env, jbackend);
+    push_log("I upscaling " + std::to_string(width) + "x" + std::to_string(height) +
+             " (" + std::to_string(factor) + "x) via " + (backend.empty() ? std::string("auto") : backend));
+
+    upscaler_ctx_t* up = new_upscaler_ctx(model_path.c_str(), false, threads > 0 ? threads : 4,
+                                          128, backend.c_str(), backend.c_str());
+    if (!up) {
+        throw_java(env, "Failed to load ESRGAN upscaler model.");
+        return nullptr;
+    }
+    sd_image_t in_img = {(uint32_t)width, (uint32_t)height, 3, in_rgb.data()};
+    sd_image_generation_result_t* res = nullptr;
+    uint32_t use_factor = factor > 1 ? (uint32_t)factor : (uint32_t)get_upscale_factor(up);
+    if (use_factor < 1) use_factor = 2;
+    bool ok = upscale(up, in_img, use_factor, &res);
+    if (!ok || !res || res->count < 1 || !res->items[0].image.data) {
+        if (res) free_sd_image_generation_result(res);
+        free_upscaler_ctx(up);
+        throw_java(env, "ESRGAN upscale failed.");
+        return nullptr;
+    }
+    sd_image_t& img = res->items[0].image;
+    const size_t out_px = (size_t)img.width * (size_t)img.height;
+    std::vector<uint8_t> out_rgb(out_px * 3);
+    for (size_t i = 0; i < out_px; i++) {
+        memcpy(&out_rgb[i * 3], &img.data[i * img.channel], 3);
+    }
+    if (joutSize && env->GetArrayLength(joutSize) >= 2) {
+        jint dims[2] = {(jint)img.width, (jint)img.height};
+        env->SetIntArrayRegion(joutSize, 0, 2, dims);
+    }
+    free_sd_image_generation_result(res);
+    free_upscaler_ctx(up);
+
+    jbyteArray out = env->NewByteArray((jsize)out_rgb.size());
+    env->SetByteArrayRegion(out, 0, (jsize)out_rgb.size(), reinterpret_cast<const jbyte*>(out_rgb.data()));
+    return out;
+}
+
+static jbyteArray run_inpaint_native(JNIEnv* env, jbyteArray jinit, jbyteArray jmask,
+                                     jint width, jint height, jstring jprompt,
+                                     jstring jneg, jint steps, jfloat cfg, jfloat strength,
+                                     jlong seed, jint sampler, jint scheduler, jint clipSkip,
+                                     jboolean vaeTiling, jint batchCount, jstring jlora,
+                                     jfloat loraStrength, jbyteArray jcontrol, jfloat controlStrength,
+                                     jint controlType) {
     std::lock_guard<std::mutex> lock(g_ctx_mutex);
     if (!g_ctx) {
         throw_java(env, "No model loaded.");
@@ -260,6 +343,16 @@ Java_com_hcode91_stableandroid_SdNative_inpaint(JNIEnv* env, jclass, jbyteArray 
     g.strength = strength;
     g.seed = seed;
     g.batch_count = batchCount < 1 ? 1 : batchCount;
+    std::vector<uint8_t> ctrl;
+    if (jcontrol != nullptr && (size_t)env->GetArrayLength(jcontrol) == npx * 3) {
+        ctrl.resize(npx * 3);
+        env->GetByteArrayRegion(jcontrol, 0, (jsize)ctrl.size(), reinterpret_cast<jbyte*>(ctrl.data()));
+        g.control_image = {(uint32_t)width, (uint32_t)height, 3, ctrl.data()};
+        g.control_strength = controlStrength;
+        g.control_type = (controlType > 0 && controlType < SD_CONTROL_TYPE_COUNT)
+            ? (enum sd_control_type_t)controlType
+            : SD_CONTROL_TYPE_OPENPOSE;
+    }
     // Optional LoRA add-on (e.g. LCM LoRA), applied by the engine for this run.
     std::string lora = jstr(env, jlora);
     sd_lora_t lora_item = {false, loraStrength, lora.c_str()};
@@ -311,6 +404,31 @@ Java_com_hcode91_stableandroid_SdNative_inpaint(JNIEnv* env, jclass, jbyteArray 
     env->SetByteArrayRegion(out, 0, (jsize)all.size(), reinterpret_cast<const jbyte*>(all.data()));
     free_sd_image_generation_result(result);
     return out;
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_com_hcode91_stableandroid_SdNative_inpaint(JNIEnv* env, jclass, jbyteArray jinit, jbyteArray jmask,
+                                                jint width, jint height, jstring jprompt,
+                                                jstring jneg, jint steps, jfloat cfg, jfloat strength,
+                                                jlong seed, jint sampler, jint scheduler, jint clipSkip,
+                                                jboolean vaeTiling, jint batchCount, jstring jlora,
+                                                jfloat loraStrength) {
+    return run_inpaint_native(env, jinit, jmask, width, height, jprompt, jneg, steps, cfg, strength,
+                              seed, sampler, scheduler, clipSkip, vaeTiling, batchCount, jlora,
+                              loraStrength, nullptr, 0.85f, SD_CONTROL_TYPE_NONE);
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_com_hcode91_stableandroid_SdNative_inpaintControl(JNIEnv* env, jclass, jbyteArray jinit, jbyteArray jmask,
+                                                       jint width, jint height, jstring jprompt,
+                                                       jstring jneg, jint steps, jfloat cfg, jfloat strength,
+                                                       jlong seed, jint sampler, jint scheduler, jint clipSkip,
+                                                       jboolean vaeTiling, jint batchCount, jstring jlora,
+                                                       jfloat loraStrength, jbyteArray jcontrol,
+                                                       jfloat controlStrength, jint controlType) {
+    return run_inpaint_native(env, jinit, jmask, width, height, jprompt, jneg, steps, cfg, strength,
+                              seed, sampler, scheduler, clipSkip, vaeTiling, batchCount, jlora,
+                              loraStrength, jcontrol, controlStrength, controlType);
 }
 
 // Image-to-video with AnimateDiff (the model must have been loaded with a motion module).

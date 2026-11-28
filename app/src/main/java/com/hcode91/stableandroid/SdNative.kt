@@ -6,6 +6,9 @@ object SdNative {
         System.loadLibrary("stableandroid")
     }
 
+    const val CONTROL_NONE = 0
+    const val CONTROL_OPENPOSE = 1
+
     /** Opens a custom Adreno driver (Turnip). Must be the first native call; false if it failed. */
     @JvmStatic external fun setGpuDriver(hookLibDir: String, driverDir: String, driverName: String, tmpDir: String): Boolean
     @JvmStatic external fun systemInfo(): String
@@ -25,6 +28,23 @@ object SdNative {
         taesdPath: String?,
         motionModulePath: String?,
     ): String
+
+    /** Hot-loads a ControlNet (.safetensors, e.g. OpenPose) into the active SD context. */
+    @JvmStatic external fun loadControlNet(path: String): Boolean
+    @JvmStatic external fun unloadControlNet()
+    @JvmStatic external fun hasControlNet(): Boolean
+
+    /** Native ESRGAN upscaler (.pth / .safetensors). Writes [outSize] = [outW, outH]. */
+    @JvmStatic external fun upscale(
+        rgb: ByteArray,
+        width: Int,
+        height: Int,
+        modelPath: String,
+        threads: Int,
+        backend: String,
+        factor: Int,
+        outSize: IntArray,
+    ): ByteArray
 
     /** Image-to-video (AnimateDiff). Returns the frames' RGB bytes concatenated. */
     @JvmStatic external fun video(
@@ -73,6 +93,30 @@ object SdNative {
         batchCount: Int,
         loraPath: String?,
         loraStrength: Float,
+    ): ByteArray
+
+    /** Same as [inpaint] with an optional ControlNet conditioning image (e.g. OpenPose RGB). */
+    @JvmStatic external fun inpaintControl(
+        init: ByteArray?,
+        mask: ByteArray?,
+        width: Int,
+        height: Int,
+        prompt: String,
+        negativePrompt: String,
+        steps: Int,
+        cfg: Float,
+        strength: Float,
+        seed: Long,
+        sampler: Int,
+        scheduler: Int,
+        clipSkip: Int,
+        vaeTiling: Boolean,
+        batchCount: Int,
+        loraPath: String?,
+        loraStrength: Float,
+        controlImage: ByteArray?,
+        controlStrength: Float,
+        controlType: Int,
     ): ByteArray
 
     /** finishCurrent = stop after the image being sampled and return what's done. */

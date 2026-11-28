@@ -369,6 +369,17 @@
                         <Button android:id="@+id/btnFit" style="@style/ToolBtn" android:layout_width="0dp" android:layout_weight="0.8" android:text="Fit" />
                         <Button android:id="@+id/btnToggle" style="@style/ToolBtn" android:layout_width="0dp" android:layout_weight="1" android:text="Result" />
                     </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <Button android:id="@+id/btnAutoMask" style="@style/ToolBtn" android:layout_width="0dp" android:layout_weight="1.1" android:text="🎯 Auto Tap" android:textColor="#80CBC4" android:textStyle="bold" />
+                        <Button android:id="@+id/btnRemoveBg" style="@style/ToolBtn" android:layout_width="0dp" android:layout_weight="1.1" android:text="✂ Remove BG" android:textColor="#F7A8C8" android:textStyle="bold" />
+                        <Button android:id="@+id/btnPoseMode" style="@style/ToolBtn" android:layout_width="0dp" android:layout_weight="0.9" android:text="🕺 Pose" android:textColor="#FFE082" android:textStyle="bold" />
+                        <Button android:id="@+id/btnPosePreset" style="@style/ToolBtn" android:layout_width="0dp" android:layout_weight="0.9" android:text="Pose ▾" android:textColor="#D8C6DF" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <LinearLayout
@@ -551,6 +562,40 @@
                             android:textAllCaps="false"
                             android:textColor="#CCCCCC"
                             android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnFixDetail"
+                            android:layout_width="0dp"
+                            android:layout_height="36dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:enabled="false"
+                            android:text="✨ Fix Face/Hand"
+                            android:textAllCaps="false"
+                            android:textColor="#F7A8C8"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnUpscale"
+                            android:layout_width="0dp"
+                            android:layout_height="36dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:enabled="false"
+                            android:text="🔍 Upscale 2x"
+                            android:textAllCaps="false"
+                            android:textColor="#80CBC4"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -967,6 +1012,18 @@
                         android:text="No .safetensors chosen" />
 
                     <Button
+                        android:id="@+id/btnDlAbsReal"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_mage_btn_primary"
+                        android:text="⬇ Auto-Download: AbsoluteReality v1.8.1 Inpaint (3.97 GB)"
+                        android:textAllCaps="false"
+                        android:textColor="#160912"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <Button
                         android:id="@+id/btnDlRv6"
                         android:layout_width="match_parent"
                         android:layout_height="40dp"
@@ -1171,6 +1228,132 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Remove" />
+                    </LinearLayout>
+
+                    <!-- 4b. Smart AI Tools & OpenPose ControlNet -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="4b. Auto Mask, Remove BG, Face/Hand Fix, Upscale &amp; Pose"
+                        android:textColor="#F7A8C8"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/txtSam"
+                        style="@style/Label"
+                        android:text="Auto Tap Mask (SlimSAM): not downloaded" />
+                    <Button
+                        android:id="@+id/btnDlSam"
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_mage_btn_secondary"
+                        android:text="⬇ Get Auto Tap Mask · SlimSAM (13 MB)"
+                        android:textAllCaps="false"
+                        android:textColor="#80CBC4"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/txtRmbg"
+                        style="@style/Label"
+                        android:text="Remove BG (BiRefNet Lite · RMBG 2.0): not downloaded" />
+                    <Button
+                        android:id="@+id/btnDlRmbg"
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_mage_btn_secondary"
+                        android:text="⬇ Get Remove BG · BiRefNet Lite (109 MB)"
+                        android:textAllCaps="false"
+                        android:textColor="#F7A8C8"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/txtDetailer"
+                        style="@style/Label"
+                        android:text="Face &amp; Hand Auto-Fix (ADetailer): not downloaded" />
+                    <Button
+                        android:id="@+id/btnDlDetailer"
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_mage_btn_secondary"
+                        android:text="⬇ Get Face &amp; Hand Detector (12 MB)"
+                        android:textAllCaps="false"
+                        android:textColor="#F2F2F7"
+                        android:textSize="12sp" />
+
+                    <CheckBox
+                        android:id="@+id/chkAutoDetailer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="false"
+                        android:text="Auto-Fix Faces &amp; Hands after every Inpaint/Create"
+                        android:textColor="#DDDDDD"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/txtUpscaler"
+                        style="@style/Label"
+                        android:text="GPU Upscaler (RealESRGAN x2+): not downloaded" />
+                    <Button
+                        android:id="@+id/btnDlUpscaler"
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_mage_btn_secondary"
+                        android:text="⬇ Get RealESRGAN x2+ Upscaler (64 MB)"
+                        android:textAllCaps="false"
+                        android:textColor="#80CBC4"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/txtOpenPose"
+                        style="@style/Label"
+                        android:text="OpenPose ControlNet (Pose Change): not downloaded" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:orientation="horizontal">
+                        <Button
+                            android:id="@+id/btnDlOpenPose"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:text="⬇ Get OpenPose ControlNet (689 MB)"
+                            android:textAllCaps="false"
+                            android:textColor="#FFE082"
+                            android:textSize="12sp" />
+                        <Button
+                            android:id="@+id/btnClearOpenPose"
+                            android:layout_width="wrap_content"
+                            android:layout_height="38dp"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:text="Unload"
+                            android:textAllCaps="false"
+                            android:textColor="#CCCCCC"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <TextView
+                            style="@style/Label"
+                            android:layout_marginEnd="8dp"
+                            android:text="Pose Control Strength (0.4 - 1.2):" />
+                        <EditText
+                            android:id="@+id/editControlStrength"
+                            style="@style/Field"
+                            android:layout_width="80dp"
+                            android:inputType="numberDecimal"
+                            android:text="0.85" />
                     </LinearLayout>
 
                     <!-- 5. Custom GPU Driver (Turnip) -->

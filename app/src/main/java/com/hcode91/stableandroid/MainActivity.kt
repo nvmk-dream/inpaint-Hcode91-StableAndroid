@@ -96,6 +96,15 @@ class MainActivity : Activity() {
     private lateinit var btnUseResult: Button
     private lateinit var btnLoadModel: Button
     private lateinit var btnBrush: Button
+    private lateinit var btnAutoMask: Button
+    private lateinit var btnRemoveBg: Button
+    private lateinit var btnPoseMode: Button
+    private lateinit var btnPosePreset: Button
+    private lateinit var btnFixDetail: Button
+    private lateinit var btnUpscale: Button
+    private lateinit var chkAutoDetailer: CheckBox
+    private lateinit var editControlStrength: EditText
+    private var openPoseLoaded = false
     private lateinit var btnToggle: Button
     private lateinit var editPrompt: EditText
     private lateinit var editNegative: EditText
@@ -282,6 +291,14 @@ class MainActivity : Activity() {
         btnUseResult = findViewById(R.id.btnUseResult)
         btnLoadModel = findViewById(R.id.btnLoadModel)
         btnBrush = findViewById(R.id.btnBrush)
+        btnAutoMask = findViewById(R.id.btnAutoMask)
+        btnRemoveBg = findViewById(R.id.btnRemoveBg)
+        btnPoseMode = findViewById(R.id.btnPoseMode)
+        btnPosePreset = findViewById(R.id.btnPosePreset)
+        btnFixDetail = findViewById(R.id.btnFixDetail)
+        btnUpscale = findViewById(R.id.btnUpscale)
+        chkAutoDetailer = findViewById(R.id.chkAutoDetailer)
+        editControlStrength = findViewById(R.id.editControlStrength)
         btnToggle = findViewById(R.id.btnToggle)
         editPrompt = findViewById(R.id.editPrompt)
         editNegative = findViewById(R.id.editNegative)
@@ -450,8 +467,11 @@ class MainActivity : Activity() {
         }
         setupPromptChips()
         btnBrush.setOnClickListener {
+            canvas.tapSegmentMode = false
+            canvas.poseMode = false
             canvas.erasing = !canvas.erasing
             btnBrush.text = if (canvas.erasing) "Eraser" else "Brush"
+            updateUi()
         }
         findViewById<Button>(R.id.btnUndo).setOnClickListener { canvas.undo() }
         findViewById<Button>(R.id.btnClear).setOnClickListener { canvas.clearMask() }
@@ -550,9 +570,31 @@ class MainActivity : Activity() {
             if (s >= 0) editSeed.setText(s.toString())
         }
         findViewById<Button>(R.id.btnChooseModel).setOnClickListener { pickModel() }
-        findViewById<Button>(R.id.btnDlRv6).setOnClickListener { if (!busy) onCheckpointDownloadOrSelect(ModelDownloader.checkpoints[0]) }
-        findViewById<Button>(R.id.btnDlRv51).setOnClickListener { if (!busy) onCheckpointDownloadOrSelect(ModelDownloader.checkpoints[1]) }
-        findViewById<Button>(R.id.btnDlDelib).setOnClickListener { if (!busy) onCheckpointDownloadOrSelect(ModelDownloader.checkpoints[2]) }
+        findViewById<Button>(R.id.btnDlAbsReal).setOnClickListener { if (!busy) onCheckpointDownloadOrSelect(ModelDownloader.checkpoints.first { it.id == "absreal181" }) }
+        findViewById<Button>(R.id.btnDlRv6).setOnClickListener { if (!busy) onCheckpointDownloadOrSelect(ModelDownloader.checkpoints.first { it.id == "rv6" }) }
+        findViewById<Button>(R.id.btnDlRv51).setOnClickListener { if (!busy) onCheckpointDownloadOrSelect(ModelDownloader.checkpoints.first { it.id == "rv51" }) }
+        findViewById<Button>(R.id.btnDlDelib).setOnClickListener { if (!busy) onCheckpointDownloadOrSelect(ModelDownloader.checkpoints.first { it.id == "delib6" }) }
+        findViewById<Button>(R.id.btnDlSam).setOnClickListener { if (!busy) confirmDownloadSam() }
+        findViewById<Button>(R.id.btnDlRmbg).setOnClickListener { if (!busy) confirmDownloadSpec(ModelDownloader.birefnetLite) }
+        findViewById<Button>(R.id.btnDlDetailer).setOnClickListener { if (!busy) confirmDownloadDetailer() }
+        findViewById<Button>(R.id.btnDlUpscaler).setOnClickListener { if (!busy) confirmDownloadSpec(ModelDownloader.esrganX2) }
+        findViewById<Button>(R.id.btnDlOpenPose).setOnClickListener { if (!busy) confirmDownloadSpec(ModelDownloader.openposeControlNet) }
+        findViewById<Button>(R.id.btnClearOpenPose).setOnClickListener {
+            if (busy) return@setOnClickListener
+            try { SdNative.unloadControlNet() } catch (_: Throwable) { }
+            openPoseLoaded = false
+            canvas.posePoints = null
+            canvas.poseMode = false
+            toast("OpenPose ControlNet unloaded")
+            updateUi()
+        }
+        btnAutoMask.setOnClickListener { if (!busy && !restoringBlocks()) toggleAutoTapMask() }
+        btnRemoveBg.setOnClickListener { if (!busy && !restoringBlocks()) startRemoveBackground() }
+        btnPoseMode.setOnClickListener { if (!busy && !restoringBlocks()) togglePoseDragMode() }
+        btnPosePreset.setOnClickListener { if (!busy && !restoringBlocks()) showPosePresetDialog() }
+        btnFixDetail.setOnClickListener { if (!busy && !restoringBlocks()) runManualFaceHandFix() }
+        btnUpscale.setOnClickListener { if (!busy && !restoringBlocks()) runManualUpscale() }
+        canvas.onTapSegment = { imgX, imgY, erase -> runTapSegment(imgX, imgY, erase) }
         findViewById<Button>(R.id.btnDlLora).setOnClickListener { if (!busy) confirmDownloadSpec(ModelDownloader.lcmLora) }
         findViewById<Button>(R.id.btnDlMotion).setOnClickListener { if (!busy) confirmDownloadSpec(ModelDownloader.motionModule) }
         findViewById<Button>(R.id.btnDlDescribe).setOnClickListener { if (!busy) confirmDownloadDescribe() }
@@ -665,6 +707,8 @@ class MainActivity : Activity() {
         chkFastVae.isChecked = prefs.getBoolean("fastVae", false)
         findViewById<CheckBox>(R.id.chkSharpen).isChecked = prefs.getBoolean("sharpen", false)
         findViewById<CheckBox>(R.id.chkAutoSave).isChecked = prefs.getBoolean("autoSave", true)
+        chkAutoDetailer.isChecked = prefs.getBoolean("autoDetailer", false)
+        editControlStrength.setText(prefs.getString("controlStrength", "0.85"))
         editLoraStrength.setText(prefs.getString("loraStrength", "1.0"))
         prefs.getString("loraPath", null)?.let { p ->
             val f = File(p)
@@ -721,6 +765,8 @@ class MainActivity : Activity() {
             .putBoolean("fastVae", chkFastVae.isChecked)
             .putBoolean("sharpen", findViewById<CheckBox>(R.id.chkSharpen).isChecked)
             .putBoolean("autoSave", findViewById<CheckBox>(R.id.chkAutoSave).isChecked)
+            .putBoolean("autoDetailer", chkAutoDetailer.isChecked)
+            .putString("controlStrength", editControlStrength.text.toString())
             .putString("modelPath", modelFile?.absolutePath)
             .putString("loraPath", loraFile?.absolutePath)
             .putString("loraStrength", editLoraStrength.text.toString())
@@ -1633,19 +1679,45 @@ class MainActivity : Activity() {
                 if (k > 0 && (stopRequested || queueStop)) break
                 statusPrefix = prefix + if (p.count > 1) "Image ${k + 1}/${p.count} · " else ""
                 if (loadedBackend != "cpu") markGpuInFlight(true)
+                val posePts = canvas.posePoints
+                val controlRgb = if (posePts != null && ensureOpenPoseControlNetReady()) {
+                    renderPoseForRegion(image.width, image.height, job.region, job.width, job.height, posePts)
+                } else null
+                val ctrlStr = (editControlStrength.text.toString().toFloatOrNull() ?: 0.85f).coerceIn(0.2f, 1.5f)
                 val out = try {
-                    SdNative.inpaint(job.rgb, job.mask, job.width, job.height, p.prompt, p.negative,
-                        p.steps, p.cfg, p.strength, p.seed + k, p.sampler, p.scheduler, p.clipSkip, p.tiling, 1,
-                        loraFile?.absolutePath, loraStrength())
+                    if (controlRgb != null) {
+                        SdNative.inpaintControl(job.rgb, job.mask, job.width, job.height, p.prompt, p.negative,
+                            p.steps, p.cfg, p.strength, p.seed + k, p.sampler, p.scheduler, p.clipSkip, p.tiling, 1,
+                            loraFile?.absolutePath, loraStrength(), controlRgb, ctrlStr, SdNative.CONTROL_OPENPOSE)
+                    } else {
+                        SdNative.inpaint(job.rgb, job.mask, job.width, job.height, p.prompt, p.negative,
+                            p.steps, p.cfg, p.strength, p.seed + k, p.sampler, p.scheduler, p.clipSkip, p.tiling, 1,
+                            loraFile?.absolutePath, loraStrength())
+                    }
                 } catch (t: Throwable) {
                     markGpuInFlight(false)
-                    if (made > 0 && stopRequested) break   // cancelled after some were finished: keep those
+                    if (made > 0 && stopRequested) break
                     throw t
                 }
                 markGpuInFlight(false)
                 val gen = ImageOps.fromRgb(out, job.width, job.height)
-                val f = ImageOps.composite(image, mask, job, gen, p.blend, p.colorMatch)
+                var f = ImageOps.composite(image, mask, job, gen, p.blend, p.colorMatch)
                 gen.recycle()
+                if (chkAutoDetailer.isChecked && !stopRequested) {
+                    val threads = editThreads.text.toString().toIntOrNull()?.coerceIn(1, 8) ?: 4
+                    val (fixed, nFixed) = AutoDetailer.refineFacesAndHands(
+                        this, f, p.prompt, p.negative, p.steps, p.cfg, p.seed + k,
+                        p.sampler, p.scheduler, p.clipSkip, loraFile?.absolutePath, loraStrength(),
+                        threads, fixFaces = true, fixHands = true
+                    ) { st -> ui.post { txtStatus.text = st } }
+                    if (nFixed > 0 && fixed !== f) {
+                        f.recycle()
+                        f = fixed
+                        ui.post { appendLog("ADetailer refined $nFixed face/hand region(s).") }
+                    } else if (fixed !== f) {
+                        fixed.recycle()
+                    }
+                }
                 onImage(k, f)
                 made++
             }
@@ -2358,17 +2430,43 @@ class MainActivity : Activity() {
                     if (k > 0 && stopRequested) break
                     statusPrefix = if (count > 1) "Image ${k + 1}/$count · " else ""
                     if (loadedBackend != "cpu") markGpuInFlight(true)
+                    val posePts = canvas.posePoints
+                    val controlRgb = if (posePts != null && ensureOpenPoseControlNetReady()) {
+                        PoseOverlay.renderOpenPoseRgb(w, h, posePts)
+                    } else null
+                    val ctrlStr = (editControlStrength.text.toString().toFloatOrNull() ?: 0.85f).coerceIn(0.2f, 1.5f)
                     val out = try {
-                        SdNative.inpaint(rgb, fullMask, w, h, prompt, negative, steps, cfg,
-                            if (textMode) 1f else strength, seed + k,
-                            sampler, scheduler, clipSkip, tiling, 1, loraFile?.absolutePath, loraStrength())
+                        if (controlRgb != null) {
+                            SdNative.inpaintControl(rgb, fullMask, w, h, prompt, negative, steps, cfg,
+                                if (textMode) 1f else strength, seed + k,
+                                sampler, scheduler, clipSkip, tiling, 1, loraFile?.absolutePath, loraStrength(),
+                                controlRgb, ctrlStr, SdNative.CONTROL_OPENPOSE)
+                        } else {
+                            SdNative.inpaint(rgb, fullMask, w, h, prompt, negative, steps, cfg,
+                                if (textMode) 1f else strength, seed + k,
+                                sampler, scheduler, clipSkip, tiling, 1, loraFile?.absolutePath, loraStrength())
+                        }
                     } catch (t: Throwable) {
                         markGpuInFlight(false)
-                        if (made > 0 && stopRequested) break   // cancelled after some were finished: keep those
+                        if (made > 0 && stopRequested) break
                         throw t
                     }
                     markGpuInFlight(false)
                     var img = ImageOps.fromRgb(out, w, h)
+                    if (chkAutoDetailer.isChecked && !stopRequested) {
+                        val threads = editThreads.text.toString().toIntOrNull()?.coerceIn(1, 8) ?: 4
+                        val (fixed, nFixed) = AutoDetailer.refineFacesAndHands(
+                            this, img, prompt, negative, steps, cfg, seed + k,
+                            sampler, scheduler, clipSkip, loraFile?.absolutePath, loraStrength(),
+                            threads, fixFaces = true, fixHands = true
+                        ) { st -> ui.post { txtStatus.text = st } }
+                        if (nFixed > 0 && fixed !== img) {
+                            img.recycle()
+                            img = fixed
+                        } else if (fixed !== img) {
+                            fixed.recycle()
+                        }
+                    }
                     if (sharpen && !stopRequested) {
                         val better = sharpenFaces(img, k + 1, count, prompt, negative, steps, cfg, seed + k,
                             sampler, scheduler, clipSkip, tiling)
@@ -2637,9 +2735,22 @@ class MainActivity : Activity() {
         btnSettingsCancel.visibility = if (busy) View.VISIBLE else View.GONE
         refreshQuickModelBar()
         val dlBtns = listOf(
-            R.id.btnDlRv6, R.id.btnDlRv51, R.id.btnDlDelib,
-            R.id.btnDlLora, R.id.btnDlMotion, R.id.btnDlDescribe, R.id.btnDlTurnip
+            R.id.btnDlAbsReal, R.id.btnDlRv6, R.id.btnDlRv51, R.id.btnDlDelib,
+            R.id.btnDlLora, R.id.btnDlMotion, R.id.btnDlDescribe, R.id.btnDlTurnip,
+            R.id.btnDlSam, R.id.btnDlRmbg, R.id.btnDlDetailer, R.id.btnDlUpscaler, R.id.btnDlOpenPose
         )
+        btnAutoMask.isEnabled = !busy && hasSrc
+        btnRemoveBg.isEnabled = !busy && (hasSrc || currentResult() != null)
+        btnPoseMode.isEnabled = !busy && hasSrc
+        btnPosePreset.isEnabled = !busy && hasSrc
+        btnAutoMask.text = if (canvas.tapSegmentMode) "🎯 Tap: ON" else "🎯 Auto Tap"
+        btnAutoMask.setTextColor(if (canvas.tapSegmentMode) 0xFF160912.toInt() else 0xFF80CBC4.toInt())
+        btnAutoMask.setBackgroundResource(if (canvas.tapSegmentMode) R.drawable.bg_mage_pill_active else 0)
+        btnPoseMode.text = if (canvas.poseMode) "🕺 Drag: ON" else "🕺 Pose"
+        btnPoseMode.setTextColor(if (canvas.poseMode) 0xFF160912.toInt() else 0xFFFFE082.toInt())
+        btnPoseMode.setBackgroundResource(if (canvas.poseMode) R.drawable.bg_mage_pill_active else 0)
+        btnFixDetail.isEnabled = !busy && loaded && (currentResult() != null || canvas.image != null)
+        btnUpscale.isEnabled = !busy && (currentResult() != null || canvas.image != null)
         for (id in dlBtns) findViewById<Button>(id).isEnabled = !busy
         refreshDownloadButtonBadges()
         refreshTurboUi()
@@ -3326,9 +3437,49 @@ class MainActivity : Activity() {
             btn.setTextColor(if (!downloaded && primaryDefault) 0xFF160912.toInt() else 0xFFFFF8FC.toInt())
         }
 
-        styleCheckpointBtn(R.id.btnDlRv6, ModelDownloader.checkpoints[0], "Realistic Vision V6.0 Inpaint", "1.99 GB", true)
-        styleCheckpointBtn(R.id.btnDlRv51, ModelDownloader.checkpoints[1], "Realistic Vision V5.1 Inpaint", "1.99 GB", false)
-        styleCheckpointBtn(R.id.btnDlDelib, ModelDownloader.checkpoints[2], "Deliberate v6 Inpaint", "1.99 GB", false)
+        styleCheckpointBtn(R.id.btnDlAbsReal, ModelDownloader.checkpoints.first { it.id == "absreal181" }, "AbsoluteReality v1.8.1 Inpaint", "3.97 GB", true)
+        styleCheckpointBtn(R.id.btnDlRv6, ModelDownloader.checkpoints.first { it.id == "rv6" }, "Realistic Vision V6.0 Inpaint", "1.99 GB", false)
+        styleCheckpointBtn(R.id.btnDlRv51, ModelDownloader.checkpoints.first { it.id == "rv51" }, "Realistic Vision V5.1 Inpaint", "1.99 GB", false)
+        styleCheckpointBtn(R.id.btnDlDelib, ModelDownloader.checkpoints.first { it.id == "delib6" }, "Deliberate v6 Inpaint", "1.99 GB", false)
+
+        val samOk = ModelDownloader.samInstalled(this)
+        findViewById<TextView>(R.id.txtSam).text = if (samOk) "✓ Auto Tap Mask (SlimSAM): Ready" else "Auto Tap Mask (SlimSAM): not downloaded (13 MB)"
+        findViewById<Button>(R.id.btnDlSam).apply {
+            text = if (samOk) "✓ Downloaded: SlimSAM Auto-Mask (13 MB · Ready)" else "⬇ Get Auto Tap Mask · SlimSAM (13 MB)"
+            setBackgroundResource(if (samOk) R.drawable.bg_mage_chip_active else R.drawable.bg_mage_btn_secondary)
+        }
+
+        val rmbgOk = ModelDownloader.isDownloaded(this, ModelDownloader.birefnetLite)
+        findViewById<TextView>(R.id.txtRmbg).text = if (rmbgOk) "✓ Remove BG (BiRefNet Lite): Ready" else "Remove BG (BiRefNet Lite · RMBG 2.0): not downloaded"
+        findViewById<Button>(R.id.btnDlRmbg).apply {
+            text = if (rmbgOk) "✓ Downloaded: BiRefNet Lite (109 MB · Ready)" else "⬇ Get Remove BG · BiRefNet Lite (109 MB)"
+            setBackgroundResource(if (rmbgOk) R.drawable.bg_mage_chip_active else R.drawable.bg_mage_btn_secondary)
+        }
+
+        val detOk = ModelDownloader.detailerInstalled(this)
+        findViewById<TextView>(R.id.txtDetailer).text = if (detOk) "✓ Face & Hand Detector (YuNet + YOLOv8n): Ready" else "Face & Hand Auto-Fix (ADetailer): Face fallback ready · Get full 12 MB"
+        findViewById<Button>(R.id.btnDlDetailer).apply {
+            text = if (detOk) "✓ Downloaded: Face & Hand Detector (12 MB · Ready)" else "⬇ Get Face & Hand Detector (12 MB)"
+            setBackgroundResource(if (detOk) R.drawable.bg_mage_chip_active else R.drawable.bg_mage_btn_secondary)
+        }
+
+        val upOk = ModelDownloader.isDownloaded(this, ModelDownloader.esrganX2)
+        findViewById<TextView>(R.id.txtUpscaler).text = if (upOk) "✓ GPU Upscaler (RealESRGAN x2+): Ready" else "GPU Upscaler (RealESRGAN x2+): not downloaded (64 MB)"
+        findViewById<Button>(R.id.btnDlUpscaler).apply {
+            text = if (upOk) "✓ Downloaded: RealESRGAN x2+ (64 MB · Ready)" else "⬇ Get RealESRGAN x2+ Upscaler (64 MB)"
+            setBackgroundResource(if (upOk) R.drawable.bg_mage_chip_active else R.drawable.bg_mage_btn_secondary)
+        }
+
+        val poseOk = ModelDownloader.isDownloaded(this, ModelDownloader.openposeControlNet)
+        findViewById<TextView>(R.id.txtOpenPose).text = when {
+            openPoseLoaded -> "✓ OpenPose ControlNet: Loaded & Active"
+            poseOk -> "✓ OpenPose ControlNet: Downloaded (auto-loads on Pose Inpaint)"
+            else -> "OpenPose ControlNet (Pose Change): not downloaded (689 MB)"
+        }
+        findViewById<Button>(R.id.btnDlOpenPose).apply {
+            text = if (poseOk) "✓ Downloaded: OpenPose ControlNet (689 MB · Ready)" else "⬇ Get OpenPose ControlNet (689 MB)"
+            setBackgroundResource(if (poseOk) R.drawable.bg_mage_chip_active else R.drawable.bg_mage_btn_secondary)
+        }
 
         findViewById<Button>(R.id.btnDlLora).apply {
             val spec = ModelDownloader.lcmLora
@@ -3388,6 +3539,7 @@ class MainActivity : Activity() {
         fileName.contains("V6.0", ignoreCase = true) -> "RV 6.0 Inpaint"
         fileName.contains("V5.1", ignoreCase = true) -> "RV 5.1 Inpaint"
         fileName.contains("Deliberate", ignoreCase = true) -> "Deliberate v6 Inpaint"
+        fileName.contains("Absolute", ignoreCase = true) -> "AbsoluteReality 1.8.1"
         else -> fileName.substringBeforeLast('.')
     }
 
@@ -3741,6 +3893,11 @@ class MainActivity : Activity() {
                             appendLog("Motion module installed: ${file.name}. Tap Load while on Video tab.")
                             toast("Motion module ready!")
                         }
+                        else -> {
+                            setBusy(false, "${spec.title} ready!")
+                            appendLog("Downloaded ${spec.title}: ${file.name}")
+                            toast("${spec.title} ready!")
+                        }
                     }
                 }
             } catch (t: Throwable) {
@@ -3800,6 +3957,339 @@ class MainActivity : Activity() {
                             startDescribeBundleDownload(useMirror)
                         }
                     }
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- Smart AI Features (SAM, BiRefNet, ADetailer, Upscale, OpenPose)
+
+    private fun toggleAutoTapMask() {
+        if (!SmartMaskEngine.isSamInstalled(this)) {
+            confirmDownloadSam()
+            return
+        }
+        canvas.poseMode = false
+        canvas.tapSegmentMode = !canvas.tapSegmentMode
+        if (canvas.tapSegmentMode) {
+            toast("🎯 Auto Tap ON: உடை/உடல் மேல் தட்டினால் தானாக Mask ஆகும் (Eraser mode = நீக்க)")
+        }
+        updateUi()
+    }
+
+    private fun runTapSegment(imgX: Float, imgY: Float, erase: Boolean) {
+        val img = canvas.image ?: return
+        if (busy) return
+        val threads = editThreads.text.toString().toIntOrNull()?.coerceIn(1, 6) ?: 4
+        setBusy(true, "🎯 Auto-Mask selecting region…")
+        thread(name = "sam-tap") {
+            try {
+                val segMask = SmartMaskEngine.segmentAtPoints(
+                    this, img, listOf(imgX to imgY), listOf(1L), threads
+                ) { st -> ui.post { txtStatus.text = st } }
+                ui.post {
+                    canvas.applyMaskBitmap(segMask, combineAdd = !erase, combineSub = erase)
+                    segMask.recycle()
+                    setBusy(false, if (erase) "Region removed from mask" else "Region masked · Paint or Inpaint")
+                }
+            } catch (t: Throwable) {
+                ui.post {
+                    setBusy(false, "Auto-Mask error: ${t.message}")
+                    appendLog("Auto-Mask error: ${t.message}")
+                    toast("Auto-Mask failed: ${t.message}")
+                }
+            }
+        }
+    }
+
+    private fun startRemoveBackground() {
+        val target = currentResult() ?: canvas.image ?: run { toast("Open a photo first"); return }
+        if (!SmartMaskEngine.isRmbgInstalled(this)) {
+            confirmDownloadSpec(ModelDownloader.birefnetLite)
+            return
+        }
+        val threads = editThreads.text.toString().toIntOrNull()?.coerceIn(1, 6) ?: 4
+        setBusy(true, "✂ BiRefNet removing background…")
+        thread(name = "rmbg-run") {
+            try {
+                val alpha = SmartMaskEngine.computeForegroundAlpha(this, target, threads) { st ->
+                    ui.post { txtStatus.text = st }
+                }
+                ui.post {
+                    setBusy(false, "Background mask ready")
+                    val options = arrayOf(
+                        "1) Remove Background (Transparent PNG Cutout)",
+                        "2) Select Subject Mask (உடை / நபர் தேர்வு)",
+                        "3) Select Background Mask (பின்னணி மட்டும் மாற்ற)"
+                    )
+                    android.app.AlertDialog.Builder(this)
+                        .setTitle("✂ Background Remove (BiRefNet Lite)")
+                        .setItems(options) { _, which ->
+                            when (which) {
+                                0 -> {
+                                    val cutout = SmartMaskEngine.applyAlphaCutout(target, alpha)
+                                    results += cutout
+                                    resultSeeds += lastSeed
+                                    showResultAt(results.lastIndex)
+                                    toast("Background removed! Tap ⬇ Download PNG to save transparent image.")
+                                }
+                                1 -> {
+                                    val m = SmartMaskEngine.alphaToMaskBitmap(alpha, target.width, target.height, invert = false)
+                                    canvas.applyMaskBitmap(m, combineAdd = false, combineSub = false)
+                                    m.recycle()
+                                    canvas.showResult = false
+                                    updateUi()
+                                    toast("Subject masked!")
+                                }
+                                2 -> {
+                                    val m = SmartMaskEngine.alphaToMaskBitmap(alpha, target.width, target.height, invert = true)
+                                    canvas.applyMaskBitmap(m, combineAdd = false, combineSub = false)
+                                    m.recycle()
+                                    canvas.showResult = false
+                                    updateUi()
+                                    toast("Background masked! Prompt எழுதி Inpaint அழுத்தவும்.")
+                                }
+                            }
+                        }
+                        .setNegativeButton("Cancel", null)
+                        .show()
+                }
+            } catch (t: Throwable) {
+                ui.post {
+                    setBusy(false, "Remove BG error: ${t.message}")
+                    appendLog("Remove BG error: ${t.message}")
+                    toast("Remove BG failed: ${t.message}")
+                }
+            }
+        }
+    }
+
+    private fun togglePoseDragMode() {
+        val img = canvas.image ?: run { toast("Open a photo first"); return }
+        if (canvas.posePoints == null) {
+            canvas.posePoints = PoseOverlay.presets().first().points.copyOf()
+        }
+        canvas.tapSegmentMode = false
+        canvas.poseMode = !canvas.poseMode
+        canvas.showResult = false
+        if (canvas.poseMode) {
+            if (!ModelDownloader.isDownloaded(this, ModelDownloader.openposeControlNet)) {
+                toast("🕺 Pose Drag ON! Joint-களை நகர்த்தலாம் (துல்லியமான pose-க்கு Settings-இல் OpenPose 689 MB download செய்யவும்)")
+            } else {
+                toast("🕺 Pose Drag ON! கை/கால்/தலை புள்ளிகளை விரலால் இழுத்து Inpaint அழுத்தவும்.")
+            }
+        }
+        updateUi()
+    }
+
+    private fun showPosePresetDialog() {
+        if (canvas.image == null) { toast("Open a photo first"); return }
+        val presets = PoseOverlay.presets()
+        val labels = presets.map { it.label }.toTypedArray() + arrayOf("Hide / Clear Pose Skeleton")
+        android.app.AlertDialog.Builder(this)
+            .setTitle("🕺 Choose Pose Skeleton Preset")
+            .setItems(labels) { _, which ->
+                if (which == presets.size) {
+                    canvas.posePoints = null
+                    canvas.poseMode = false
+                    toast("Pose skeleton hidden")
+                } else {
+                    canvas.posePoints = presets[which].points.copyOf()
+                    canvas.poseMode = true
+                    canvas.tapSegmentMode = false
+                    canvas.showResult = false
+                    toast("Selected ${presets[which].label} · Drag joints to fine-tune")
+                }
+                updateUi()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun ensureOpenPoseControlNetReady(): Boolean {
+        val cnFile = ModelDownloader.targetFile(this, ModelDownloader.openposeControlNet)
+        if (!ModelDownloader.isDownloaded(this, ModelDownloader.openposeControlNet)) return false
+        if (SdNative.hasControlNet()) {
+            openPoseLoaded = true
+            return true
+        }
+        ui.post { txtStatus.text = "Loading OpenPose ControlNet…" }
+        val ok = SdNative.loadControlNet(cnFile.absolutePath)
+        openPoseLoaded = ok
+        ui.post { appendLog(if (ok) "OpenPose ControlNet hot-loaded." else "OpenPose ControlNet failed to load.") }
+        return ok
+    }
+
+    private fun renderPoseForRegion(imgW: Int, imgH: Int, region: android.graphics.Rect, outW: Int, outH: Int, pts: FloatArray): ByteArray {
+        val mapped = FloatArray(pts.size)
+        val rw = region.width().toFloat().coerceAtLeast(1f)
+        val rh = region.height().toFloat().coerceAtLeast(1f)
+        for (i in 0 until PoseOverlay.NUM_JOINTS) {
+            mapped[i * 2] = ((pts[i * 2] * imgW - region.left) / rw).coerceIn(0f, 1f)
+            mapped[i * 2 + 1] = ((pts[i * 2 + 1] * imgH - region.top) / rh).coerceIn(0f, 1f)
+        }
+        return PoseOverlay.renderOpenPoseRgb(outW, outH, mapped)
+    }
+
+    private fun runManualFaceHandFix() {
+        val target = currentResult() ?: canvas.image ?: run { toast("No image available"); return }
+        if (!loaded) { toast("Load a model first"); return }
+        if (!AutoDetailer.isInstalled(this)) {
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Face & Hand Auto-Fix")
+                .setMessage("Download full Face + Hand Detector (12 MB) for hand fixing, or fix Faces now using built-in detector?")
+                .setPositiveButton("Download 12 MB") { _, _ -> confirmDownloadDetailer() }
+                .setNeutralButton("Fix Faces Now") { _, _ -> executeManualDetailer(target, fixHands = false) }
+                .setNegativeButton("Cancel", null)
+                .show()
+            return
+        }
+        executeManualDetailer(target, fixHands = true)
+    }
+
+    private fun executeManualDetailer(target: Bitmap, fixHands: Boolean) {
+        val prompt = editPrompt.text.toString().trim()
+        val neg = editNegative.text.toString().trim()
+        val steps = (editSteps.text.toString().toIntOrNull() ?: 20).coerceIn(6, 40)
+        val cfg = editCfg.text.toString().toFloatOrNull() ?: 7f
+        val seed = (editSeed.text.toString().toLongOrNull()?.takeIf { it >= 0 } ?: lastSeed).coerceAtLeast(1L)
+        val sampler = (spinSampler.selectedItem as Choice).value
+        val scheduler = (spinScheduler.selectedItem as Choice).value
+        val clipSkip = editClipSkip.text.toString().toIntOrNull() ?: -1
+        val threads = editThreads.text.toString().toIntOrNull()?.coerceIn(1, 8) ?: 4
+        setBusy(true, "✨ ADetailer scanning faces & hands…")
+        thread(name = "adetailer-fix") {
+            try {
+                if (loadedBackend != "cpu") markGpuInFlight(true)
+                val (fixed, nFixed) = AutoDetailer.refineFacesAndHands(
+                    this, target, prompt, neg, steps, cfg, seed, sampler, scheduler, clipSkip,
+                    loraFile?.absolutePath, loraStrength(), threads, fixFaces = true, fixHands = fixHands
+                ) { st -> ui.post { txtStatus.text = st } }
+                markGpuInFlight(false)
+                ui.post {
+                    setBusy(false, if (nFixed > 0) "✨ Refined $nFixed face/hand area(s)" else "No small face/hand boxes found")
+                    if (nFixed > 0) {
+                        results += fixed
+                        resultSeeds += seed
+                        autoSaveIfHidden(listOf(fixed))
+                        showResultAt(results.lastIndex)
+                        toast("Fixed $nFixed face/hand region(s)!")
+                    } else {
+                        fixed.recycle()
+                        toast("No faces or hands detected to refine.")
+                    }
+                }
+            } catch (t: Throwable) {
+                markGpuInFlight(false)
+                ui.post {
+                    setBusy(false, "Auto-Fix failed: ${t.message}")
+                    appendLog("Auto-Fix error: ${t.message}")
+                    toast("Auto-Fix failed: ${t.message}")
+                }
+            }
+        }
+    }
+
+    private fun runManualUpscale() {
+        val target = currentResult() ?: canvas.image ?: run { toast("No image available"); return }
+        if (!ModelDownloader.isDownloaded(this, ModelDownloader.esrganX2)) {
+            confirmDownloadSpec(ModelDownloader.esrganX2)
+            return
+        }
+        val modelPath = ModelDownloader.targetFile(this, ModelDownloader.esrganX2).absolutePath
+        val threads = editThreads.text.toString().toIntOrNull()?.coerceIn(1, 8) ?: 4
+        val computeMode = (spinCompute.selectedItem as Choice).value
+        val backend = if (computeMode == 0) "cpu" else "vulkan0"
+        setBusy(true, "🔍 Upscaling 2x via RealESRGAN…")
+        thread(name = "esrgan-up") {
+            try {
+                if (backend != "cpu") markGpuInFlight(true)
+                val rgb = ImageOps.rgbBytes(target)
+                val outDims = IntArray(2)
+                val outRgb = SdNative.upscale(rgb, target.width, target.height, modelPath, threads, backend, 2, outDims)
+                markGpuInFlight(false)
+                val outW = outDims[0].coerceAtLeast(target.width * 2)
+                val outH = outDims[1].coerceAtLeast(target.height * 2)
+                val upBmp = ImageOps.fromRgb(outRgb, outW, outH)
+                ui.post {
+                    setBusy(false, "🔍 Upscaled to ${outW}×${outH}")
+                    results += upBmp
+                    resultSeeds += lastSeed
+                    autoSaveIfHidden(listOf(upBmp))
+                    showResultAt(results.lastIndex)
+                    toast("Upscaled 2x (${outW}×${outH})!")
+                }
+            } catch (t: Throwable) {
+                markGpuInFlight(false)
+                ui.post {
+                    setBusy(false, "Upscale failed: ${t.message}")
+                    appendLog("Upscale error: ${t.message}")
+                    toast("Upscale failed: ${t.message}")
+                }
+            }
+        }
+    }
+
+    private fun confirmDownloadSam() {
+        if (busy) return
+        val useMirror = chkUseMirror.isChecked
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Download Auto Tap Mask (SlimSAM)")
+            .setMessage("Download SlimSAM Quantized ONNX (2 files, ~13.2 MB total)?
+
+• 1-tap object/clothing/body auto-masking offline")
+            .setPositiveButton("Download (13 MB)") { _, _ -> startBundleDownload("sam", useMirror) }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun confirmDownloadDetailer() {
+        if (busy) return
+        val useMirror = chkUseMirror.isChecked
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Download Face & Hand Detector")
+            .setMessage("Download YuNet Face + YOLOv8n Hand ONNX (~12 MB total)?
+
+• Automatically finds & sharpens blurry faces and hands")
+            .setPositiveButton("Download (12 MB)") { _, _ -> startBundleDownload("detailer", useMirror) }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun startBundleDownload(kind: String, useMirror: Boolean) {
+        if (busy) return
+        val token = ++downloadToken
+        downloadingModel = true
+        btnCancel.text = "Cancel"
+        val label = if (kind == "sam") "SlimSAM Auto-Mask" else "Face & Hand Detector"
+        setBusy(true, "Downloading $label…")
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        thread(name = "dl-$kind") {
+            try {
+                if (kind == "sam") {
+                    ModelDownloader.downloadSamBundle(this, useMirror) { idx, cnt, title, done, total ->
+                        ui.post { updateDownloadProgressUi(token, "($idx/$cnt) $title", done, total) }
+                    }
+                } else {
+                    ModelDownloader.downloadDetailerBundle(this, useMirror) { idx, cnt, title, done, total ->
+                        ui.post { updateDownloadProgressUi(token, "($idx/$cnt) $title", done, total) }
+                    }
+                }
+                ui.post {
+                    downloadToken++
+                    downloadingModel = false
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    setBusy(false, "$label ready!")
+                    toast("$label ready!")
+                }
+            } catch (t: Throwable) {
+                ui.post {
+                    downloadToken++
+                    downloadingModel = false
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    val msg = t.message ?: "Download failed"
+                    setBusy(false, msg)
+                    if (t is InterruptedException) toast(msg) else toast("$label failed: $msg")
                 }
             }
         }

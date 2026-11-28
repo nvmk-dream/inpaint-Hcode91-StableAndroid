@@ -10,11 +10,15 @@ import java.net.URL
 
 /**
  * Resumable downloader with automatic Range-resume retries for every offline model/driver:
- *  - SD 1.5 Inpainting Checkpoints (.safetensors)
- *  - LCM Speed LoRA (.safetensors)
- *  - AnimateDiff Motion Module (.ckpt)
- *  - Florence-2 Describe Models (4 quantized .onnx files)
- *  - Mesa Turnip Custom Adreno GPU Driver (.zip from GitHub Releases)
+ *  - SD 1.5 Inpainting Checkpoints (.safetensors) including AbsoluteReality v1.8.1
+ *  - LCM Speed LoRA (.safetensors), AnimateDiff Motion Module (.ckpt)
+ *  - OpenPose ControlNet FP16 (.safetensors)
+ *  - Real-ESRGAN x2+ GPU Upscaler (.pth)
+ *  - Florence-2 Describe Models (.onnx)
+ *  - SlimSAM Auto-Mask Segment Anything (.onnx)
+ *  - BiRefNet Lite Background Remover (.onnx)
+ *  - Face YuNet & Hand YOLOv8n Auto-Detailer (.onnx)
+ *  - Mesa Turnip Custom Adreno GPU Driver (.zip)
  */
 object ModelDownloader {
 
@@ -28,9 +32,18 @@ object ModelDownloader {
         val folder: String = "models",
         val isSafetensors: Boolean = true,
         val directUrl: String? = null,
+        val fallbackUrl: String? = null,
     )
 
     val checkpoints = listOf(
+        Spec(
+            id = "absreal181",
+            title = "AbsoluteReality v1.8.1 Inpaint (SD 1.5)",
+            subtitle = "Ultra-realistic skin, lighting & native inpainting · 3.97 GB",
+            fileName = "AbsoluteReality_1.8.1_INPAINTING.inpainting.safetensors",
+            repoPath = "Lykon/AbsoluteReality/resolve/main/AbsoluteReality_1.8.1_INPAINTING.inpainting.safetensors",
+            approxBytes = 4_265_203_868L,
+        ),
         Spec(
             id = "rv6",
             title = "Realistic Vision V6.0 Inpaint (FP16)",
@@ -75,6 +88,87 @@ object ModelDownloader {
         repoPath = "guoyww/animatediff/resolve/main/v3_sd15_mm.ckpt",
         approxBytes = 1_673_262_583L,
         folder = "motion",
+    )
+
+    val openposeControlNet = Spec(
+        id = "openpose_cn",
+        title = "OpenPose ControlNet v1.1 (SD 1.5 FP16)",
+        subtitle = "Exact body skeleton pose control · 689 MB",
+        fileName = "control_v11p_sd15_openpose_fp16.safetensors",
+        repoPath = "comfyanonymous/ControlNet-v1-1_fp16_safetensors/resolve/main/control_v11p_sd15_openpose_fp16.safetensors",
+        approxBytes = 722_601_100L,
+        folder = "controlnet",
+        isSafetensors = true,
+    )
+
+    val esrganX2 = Spec(
+        id = "esrgan_x2",
+        title = "RealESRGAN x2+ Upscaler",
+        subtitle = "Crisp 2x GPU image upscaling · 64 MB",
+        fileName = "RealESRGAN_x2plus.pth",
+        repoPath = "dtarnow/UPscaler/resolve/main/RealESRGAN_x2plus.pth",
+        approxBytes = 67_061_725L,
+        folder = "upscaler",
+        isSafetensors = false,
+        fallbackUrl = "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.1/RealESRGAN_x2plus.pth",
+    )
+
+    val birefnetLite = Spec(
+        id = "birefnet_lite",
+        title = "BiRefNet Lite (RMBG 2.0 Quality)",
+        subtitle = "Precision 1-tap background removal & subject mask · 109 MB",
+        fileName = "birefnet_lite.onnx",
+        repoPath = "onnx-community/BiRefNet_lite-ONNX/resolve/main/onnx/model_fp16.onnx",
+        approxBytes = 114_538_221L,
+        folder = "rmbg",
+        isSafetensors = false,
+    )
+
+    val samFiles = listOf(
+        Spec(
+            id = "sam_vision",
+            title = "SlimSAM Image Encoder",
+            subtitle = "Auto Tap Mask (1/2) · 8.5 MB",
+            fileName = "vision_encoder.onnx",
+            repoPath = "Xenova/slimsam-77-uniform/resolve/main/onnx/vision_encoder_quantized.onnx",
+            approxBytes = 8_882_165L,
+            folder = "sam",
+            isSafetensors = false,
+        ),
+        Spec(
+            id = "sam_decoder",
+            title = "SlimSAM Mask Decoder",
+            subtitle = "Auto Tap Mask (2/2) · 4.7 MB",
+            fileName = "prompt_decoder.onnx",
+            repoPath = "Xenova/slimsam-77-uniform/resolve/main/onnx/prompt_encoder_mask_decoder_quantized.onnx",
+            approxBytes = 4_903_810L,
+            folder = "sam",
+            isSafetensors = false,
+        ),
+    )
+
+    val detailerFiles = listOf(
+        Spec(
+            id = "face_yunet",
+            title = "YuNet Face Detector",
+            subtitle = "Face Auto-Fix (1/2) · 0.2 MB",
+            fileName = "face_yunet.onnx",
+            repoPath = "",
+            approxBytes = 232_589L,
+            folder = "detailer",
+            isSafetensors = false,
+            directUrl = "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
+        ),
+        Spec(
+            id = "hand_yolov8",
+            title = "YOLOv8n Hand Detector",
+            subtitle = "Hand Auto-Fix (2/2) · 11.7 MB",
+            fileName = "hand_yolov8n.onnx",
+            repoPath = "ManethLiyanage/asl-hand-detector-yolov8n/resolve/main/best.onnx",
+            approxBytes = 12_265_716L,
+            folder = "detailer",
+            isSafetensors = false,
+        ),
     )
 
     val describeFiles = listOf(
@@ -162,6 +256,16 @@ object ModelDownloader {
         return describeFiles.count { isDownloaded(ctx, it, dir) }
     }
 
+    fun samInstalled(ctx: Context): Boolean {
+        val dir = File(ctx.filesDir, "sam")
+        return samFiles.all { isDownloaded(ctx, it, dir) }
+    }
+
+    fun detailerInstalled(ctx: Context): Boolean {
+        val dir = File(ctx.filesDir, "detailer")
+        return detailerFiles.all { isDownloaded(ctx, it, dir) }
+    }
+
     fun downloadSpec(
         ctx: Context,
         spec: Spec,
@@ -178,6 +282,7 @@ object ModelDownloader {
             onProgress(dest.length(), dest.length())
             return dest
         }
+
         val part = File(dir, "${spec.fileName}.part")
         val initialExisting = if (part.exists()) part.length() else 0L
         val needed = (spec.approxBytes - initialExisting).coerceAtLeast(0L) + 200L * 1024 * 1024
@@ -187,28 +292,40 @@ object ModelDownloader {
                 "Not enough free storage (needs ${ModelStore.gb(needed)}, ${ModelStore.gb(avail)} free)"
             )
         }
-        val urlStr = spec.directUrl ?: ((if (useMirror) "https://hf-mirror.com/" else "https://huggingface.co/") + spec.repoPath)
 
-        // Immediately notify UI & notification before blocking on DNS/TLS/redirects
+        val candidates = buildList {
+            if (spec.directUrl != null) {
+                add(spec.directUrl)
+            } else {
+                val primaryHost = if (useMirror) "https://hf-mirror.com/" else "https://huggingface.co/"
+                val backupHost = if (useMirror) "https://huggingface.co/" else "https://hf-mirror.com/"
+                add(primaryHost + spec.repoPath)
+                add(backupHost + spec.repoPath)
+            }
+            spec.fallbackUrl?.let { add(it) }
+        }
+
         onProgress(initialExisting, spec.approxBytes)
-
         var lastErr: Throwable? = null
-        for (attempt in 1..3) {
-            if (cancelled) throw InterruptedException("Download cancelled (progress saved)")
-            try {
-                downloadAttempt(urlStr, part, dest, spec, clearOtherInDir, dir, forceClose = attempt > 1, onProgress = onProgress)
-                return dest
-            } catch (e: InterruptedException) {
-                throw e
-            } catch (e: IOException) {
-                lastErr = e
-                if (attempt == 3) break
-                try { Thread.sleep(1500L * attempt) } catch (_: InterruptedException) {
-                    throw InterruptedException("Download cancelled (progress saved)")
+        for (urlStr in candidates) {
+            for (attempt in 1..2) {
+                if (cancelled) throw InterruptedException("Download cancelled (progress saved)")
+                try {
+                    downloadAttempt(urlStr, part, dest, spec, clearOtherInDir, dir, forceClose = attempt > 1, onProgress = onProgress)
+                    return dest
+                } catch (e: InterruptedException) {
+                    throw e
+                } catch (e: Throwable) {
+                    lastErr = e
+                    if (attempt < 2 && e is IOException) {
+                        try { Thread.sleep(1200L) } catch (_: InterruptedException) {
+                            throw InterruptedException("Download cancelled (progress saved)")
+                        }
+                    }
                 }
             }
         }
-        throw IllegalStateException("Network error after 3 attempts: ${lastErr?.message ?: "Connection dropped"}", lastErr)
+        throw IllegalStateException("Download failed: ${lastErr?.message ?: "Connection error"}", lastErr)
     }
 
     private fun downloadAttempt(
@@ -264,14 +381,34 @@ object ModelDownloader {
         ctx: Context,
         useMirror: Boolean,
         onProgress: (index: Int, totalFiles: Int, title: String, downloaded: Long, total: Long) -> Unit,
+    ) = downloadBundle(File(ctx.filesDir, "describe"), describeFiles, ctx, useMirror, onProgress)
+
+    fun downloadSamBundle(
+        ctx: Context,
+        useMirror: Boolean,
+        onProgress: (index: Int, totalFiles: Int, title: String, downloaded: Long, total: Long) -> Unit,
+    ) = downloadBundle(File(ctx.filesDir, "sam"), samFiles, ctx, useMirror, onProgress)
+
+    fun downloadDetailerBundle(
+        ctx: Context,
+        useMirror: Boolean,
+        onProgress: (index: Int, totalFiles: Int, title: String, downloaded: Long, total: Long) -> Unit,
+    ) = downloadBundle(File(ctx.filesDir, "detailer"), detailerFiles, ctx, useMirror, onProgress)
+
+    private fun downloadBundle(
+        dir: File,
+        specs: List<Spec>,
+        ctx: Context,
+        useMirror: Boolean,
+        onProgress: (index: Int, totalFiles: Int, title: String, downloaded: Long, total: Long) -> Unit,
     ) {
         cancelled = false
-        val dir = File(ctx.filesDir, "describe").apply { mkdirs() }
-        describeFiles.forEachIndexed { idx, spec ->
+        dir.mkdirs()
+        specs.forEachIndexed { idx, spec ->
             if (cancelled) throw InterruptedException("Download cancelled")
-            onProgress(idx + 1, describeFiles.size, spec.title, partBytes(ctx, spec, dir), spec.approxBytes)
+            onProgress(idx + 1, specs.size, spec.title, partBytes(ctx, spec, dir), spec.approxBytes)
             downloadSpec(ctx, spec, useMirror, targetDir = dir, clearOtherInDir = false) { d, t ->
-                onProgress(idx + 1, describeFiles.size, spec.title, d, t)
+                onProgress(idx + 1, specs.size, spec.title, d, t)
             }
         }
     }

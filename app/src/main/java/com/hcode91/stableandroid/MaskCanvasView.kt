@@ -53,6 +53,21 @@ class MaskCanvasView @JvmOverloads constructor(
     var onMaskChanged: (() -> Unit)? = null
     /** Called with -1 / +1 when the user swipes left/right while a result is shown. */
     var onSwipe: ((Int) -> Unit)? = null
+    /** Tap-to-Segment (SlimSAM) mode: tapping invokes [onTapSegment(imgX, imgY, erase)]. */
+    var tapSegmentMode = false
+        set(value) { field = value; invalidate() }
+    var onTapSegment: ((Float, Float, Boolean) -> Unit)? = null
+    private var tapDownX = 0f
+    private var tapDownY = 0f
+    private var tapPending = false
+
+    /** OpenPose draggable skeleton overlay mode. */
+    var poseMode = false
+        set(value) { field = value; invalidate() }
+    var posePoints: FloatArray? = null
+        set(value) { field = value; invalidate() }
+    var onPoseChanged: (() -> Unit)? = null
+    private var draggingJoint = -1
     private var swipeStartX = 0f
     private var swipeStartY = 0f
 
@@ -263,6 +278,36 @@ class MaskCanvasView @JvmOverloads constructor(
         invalidate(); onMaskChanged?.invoke()
     }
 
+    fun applyMaskBitmap(newMask: Bitmap, combineAdd: Boolean = false, combineSub: Boolean = false) {
+        val m = targetMask() ?: return
+        val w = m.width; val h = m.height
+        val resized = if (newMask.width == w && newMask.height == h) newMask
+            else Bitmap.createScaledBitmap(newMask, w, h, true)
+        pushUndo()
+        val curAlpha = ImageOps.alphaOf(m)
+        val addAlpha = ImageOps.alphaOf(resized)
+        val outPx = IntArray(w * h)
+        for (i in outPx.indices) {
+            val c = curAlpha[i].toInt() and 0xFF
+            val n = addAlpha[i].toInt() and 0xFF
+            val v = when {
+                combineSub -> if (n > 127) 0 else c
+                combineAdd -> maxOf(c, n)
+                else -> n
+            }
+            outPx[i] = v shl 24
+        }
+        val argb = Bitmap.createBitmap(outPx, w, h, Bitmap.Config.ARGB_8888)
+        Canvas(m).apply {
+            drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
+            drawBitmap(argb, 0f, 0f, null)
+        }
+        argb.recycle()
+        if (resized !== newMask) resized.recycle()
+        invalidate()
+        onMaskChanged?.invoke()
+    }
+
     fun undo() {
         val m = targetMask() ?: return
         val prev = undoStack.removeLastOrNull() ?: return
@@ -346,7 +391,13 @@ class MaskCanvasView @JvmOverloads constructor(
         canvas.drawBitmap(shown, viewMatrix, bitmapPaint)
         if (!showResult) {
             mask?.let { canvas.drawBitmap(it, viewMatrix, maskOverlayPaint) }
-            if (cursorX >= 0) {
+            posePoints?.let { pts ->
+                canvas.save()
+                canvas.concat(viewMatrix)
+                PoseOverlay.drawOnCanvas(canvas, img.width, img.height, pts, draggingJoint, poseMode)
+                canvas.restore()
+            }
+            if (!poseMode && !tapSegmentMode && cursorX >= 0) {
                 brushOutline.color = if (erasing) Color.CYAN else Color.WHITE
                 canvas.drawCircle(cursorX, cursorY, brushSizePx / 2f, brushOutline)
             }
@@ -392,13 +443,27 @@ class MaskCanvasView @JvmOverloads constructor(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 multiTouchThisGesture = false
-                pushUndo()
-                startStroke(event.x, event.y)
+                if (poseMode && !restoring && posePoints != null && image != null) {
+                    val img = image!!
+                    val p = toImage(event.x, event.y)
+                    val nx = p[0] / img.width
+                    val ny = p[1] / img.height
+                    draggingJoint = PoseOverlay.findNearestJoint(posePoints!!, nx, ny, 0.085f)
+                    invalidate()
+                } else if (tapSegmentMode && !restoring) {
+                    tapPending = true
+                    tapDownX = event.x
+                    tapDownY = event.y
+                } else {
+                    pushUndo()
+                    startStroke(event.x, event.y)
+                }
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
-                // Second finger: this gesture is a pan/zoom, revert any paint.
                 if (!multiTouchThisGesture) {
                     multiTouchThisGesture = true
+                    tapPending = false
+                    draggingJoint = -1
                     if (painting) {
                         painting = false
                         undo()
@@ -415,6 +480,16 @@ class MaskCanvasView @JvmOverloads constructor(
                         lastFocusX = fx; lastFocusY = fy
                         updateMatrix()
                     }
+                } else if (draggingJoint >= 0 && posePoints != null && image != null) {
+                    val img = image!!
+                    val p = toImage(event.x, event.y)
+                    posePoints!![draggingJoint * 2] = (p[0] / img.width).coerceIn(0.02f, 0.98f)
+                    posePoints!![draggingJoint * 2 + 1] = (p[1] / img.height).coerceIn(0.02f, 0.98f)
+                    invalidate()
+                } else if (tapPending) {
+                    if (kotlin.math.hypot(event.x - tapDownX, event.y - tapDownY) > 24f) {
+                        tapPending = false
+                    }
                 } else if (painting) {
                     for (i in 0 until event.historySize) {
                         continueStroke(event.getHistoricalX(i), event.getHistoricalY(i))
@@ -423,19 +498,27 @@ class MaskCanvasView @JvmOverloads constructor(
                 }
             }
             MotionEvent.ACTION_POINTER_UP -> {
-                // Re-anchor focus so remaining finger doesn't jump.
                 val skip = event.actionIndex
                 var sx = 0f; var sy = 0f; var n = 0
                 for (i in 0 until event.pointerCount) if (i != skip) { sx += event.getX(i); sy += event.getY(i); n++ }
                 if (n > 0) { lastFocusX = sx / n; lastFocusY = sy / n }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (painting) {
+                if (draggingJoint >= 0) {
+                    draggingJoint = -1
+                    onPoseChanged?.invoke()
+                } else if (tapPending && event.actionMasked == MotionEvent.ACTION_UP && !multiTouchThisGesture) {
+                    tapPending = false
+                    val p = toImage(event.x, event.y)
+                    val img = image
+                    if (img != null && p[0] >= 0f && p[0] <= img.width && p[1] >= 0f && p[1] <= img.height) {
+                        onTapSegment?.invoke(p[0], p[1], erasing)
+                    }
+                } else if (painting) {
                     painting = false
                     onMaskChanged?.invoke()
-                } else if (multiTouchThisGesture) {
-                    // nothing painted; drop the snapshot we pushed on DOWN
                 }
+                tapPending = false
                 cursorX = -1f
                 invalidate()
             }
