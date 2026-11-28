@@ -4133,7 +4133,7 @@ class MainActivity : Activity() {
 
     private fun runManualFaceHandFix() {
         val target = currentResult() ?: canvas.image ?: run { toast("No image available"); return }
-        if (!loaded) { toast("Load a model first"); return }
+        if (loadedModelName == null) { toast("Load a model first"); return }
         if (!AutoDetailer.isInstalled(this)) {
             android.app.AlertDialog.Builder(this)
                 .setTitle("Face & Hand Auto-Fix")
@@ -4235,9 +4235,7 @@ class MainActivity : Activity() {
         val useMirror = chkUseMirror.isChecked
         android.app.AlertDialog.Builder(this)
             .setTitle("Download Auto Tap Mask (SlimSAM)")
-            .setMessage("Download SlimSAM Quantized ONNX (2 files, ~13.2 MB total)?
-
-• 1-tap object/clothing/body auto-masking offline")
+            .setMessage("Download SlimSAM Quantized ONNX (2 files, ~13.2 MB total)?\n\n• 1-tap object/clothing/body auto-masking offline")
             .setPositiveButton("Download (13 MB)") { _, _ -> startBundleDownload("sam", useMirror) }
             .setNegativeButton("Cancel", null)
             .show()
@@ -4248,9 +4246,7 @@ class MainActivity : Activity() {
         val useMirror = chkUseMirror.isChecked
         android.app.AlertDialog.Builder(this)
             .setTitle("Download Face & Hand Detector")
-            .setMessage("Download YuNet Face + YOLOv8n Hand ONNX (~12 MB total)?
-
-• Automatically finds & sharpens blurry faces and hands")
+            .setMessage("Download YuNet Face + YOLOv8n Hand ONNX (~12 MB total)?\n\n• Automatically finds & sharpens blurry faces and hands")
             .setPositiveButton("Download (12 MB)") { _, _ -> startBundleDownload("detailer", useMirror) }
             .setNegativeButton("Cancel", null)
             .show()
