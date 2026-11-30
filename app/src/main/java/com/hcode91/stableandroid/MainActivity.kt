@@ -3709,7 +3709,7 @@ class MainActivity : Activity() {
             text = "✕ Close"
             isAllCaps = false
             textSize = 12f
-            setTextColor(Color.WHITE)
+            setTextColor(Color.parseColor("#18204E"))
             setBackgroundResource(R.drawable.bg_mage_btn_secondary)
             setOnClickListener { dlg.dismiss() }
         }
@@ -3730,7 +3730,7 @@ class MainActivity : Activity() {
             text = "Before / After"
             isAllCaps = false
             textSize = 13f
-            setTextColor(Color.WHITE)
+            setTextColor(Color.parseColor("#18204E"))
             setBackgroundResource(R.drawable.bg_mage_btn_secondary)
             layoutParams = LinearLayout.LayoutParams(0, (44 * d).toInt(), 1f).apply { marginEnd = (8 * d).toInt() }
             setOnClickListener {
@@ -3920,6 +3920,13 @@ class MainActivity : Activity() {
             modelFile != null -> "⚠ ${shortModelLabel(modelFile!!.name)} (Tap Load)"
             else -> "No model · Tap Get / Settings"
         }
+        txtModelQuick.setTextColor(
+            when {
+                loaded -> 0xFF15803D.toInt()
+                modelFile != null -> 0xFF9D174D.toInt()
+                else -> 0xFF5B4B8A.toInt()
+            }
+        )
         btnQuickLoad.isEnabled = !busy
         when {
             loaded -> {
