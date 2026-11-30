@@ -70,11 +70,13 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/txtAppVersion"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Floral Deluxe · Offline Studio"
-                        android:textColor="#E8A6C4"
-                        android:textSize="10sp" />
+                        android:text="@string/inpaint_version_badge"
+                        android:textColor="#9333EA"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
                 <TextView
@@ -466,7 +468,7 @@
                         android:progress="60" />
                 </LinearLayout>
 
-                <!-- Dedicated Output Preview Card (Zoom + Download + Before/After) -->
+                <!-- Dedicated Output Preview Card (Inline Pinch-to-Zoom + Pan + Download + Before/After) -->
                 <LinearLayout
                     android:id="@+id/cardOutput"
                     android:layout_width="match_parent"
@@ -475,7 +477,7 @@
                     android:background="@drawable/bg_mage_card"
                     android:orientation="vertical"
                     android:padding="12dp"
-                    android:visibility="gone">
+                    android:visibility="visible">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -492,11 +494,27 @@
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
+                        <TextView
+                            android:id="@+id/txtOutputZoomBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:background="@drawable/bg_mage_chip"
+                            android:paddingStart="8dp"
+                            android:paddingTop="3dp"
+                            android:paddingEnd="8dp"
+                            android:paddingBottom="3dp"
+                            android:text="1.0x"
+                            android:textColor="#6B21A8"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
                         <Button
                             android:id="@+id/btnCompareOutput"
                             android:layout_width="wrap_content"
                             android:layout_height="30dp"
                             android:background="@drawable/bg_mage_chip"
+                            android:enabled="false"
                             android:minWidth="0dp"
                             android:paddingStart="10dp"
                             android:paddingEnd="10dp"
@@ -542,19 +560,32 @@
                             android:textColor="#18204E" />
                     </LinearLayout>
 
-                    <ImageView
-                        android:id="@+id/imgOutputPreview"
+                    <FrameLayout
                         android:layout_width="match_parent"
-                        android:layout_height="220dp"
+                        android:layout_height="250dp"
                         android:layout_marginTop="8dp"
                         android:background="@drawable/bg_mage_input"
-                        android:clickable="true"
-                        android:contentDescription="Generated output preview"
-                        android:focusable="true"
-                        android:padding="2dp"
-                        android:scaleType="fitCenter" />
+                        android:padding="2dp">
 
-                    <!-- Prominent Zoom Fullscreen Button -->
+                        <com.hcode91.stableandroid.ZoomImageView
+                            android:id="@+id/imgOutputPreview"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="Generated output preview (pinch to zoom and pan)"
+                            android:visibility="invisible" />
+
+                        <TextView
+                            android:id="@+id/txtOutputPlaceholder"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:gravity="center"
+                            android:padding="16dp"
+                            android:text="No output yet&#10;Generate an image or tap a Recent Inpaint below&#10;(Supports Pinch-to-Zoom &amp; Pan)"
+                            android:textColor="#8A76B0"
+                            android:textSize="12.5sp" />
+                    </FrameLayout>
+
+                    <!-- Inline Reset Zoom + Fullscreen Zoom Buttons -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -562,14 +593,30 @@
                         android:orientation="horizontal">
 
                         <Button
-                            android:id="@+id/btnZoomOutput"
-                            android:layout_width="match_parent"
-                            android:layout_height="40dp"
+                            android:id="@+id/btnResetZoomOutput"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
                             android:background="@drawable/bg_mage_btn_secondary"
-                            android:text="🔍 Zoom Fullscreen"
+                            android:enabled="false"
+                            android:text="↺ Reset Zoom"
+                            android:textAllCaps="false"
+                            android:textColor="#5B4B8A"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnZoomOutput"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:enabled="false"
+                            android:text="🔍 Fullscreen"
                             android:textAllCaps="false"
                             android:textColor="#6B21A8"
-                            android:textSize="13sp"
+                            android:textSize="12.5sp"
                             android:textStyle="bold" />
 
                         <Button
@@ -697,6 +744,87 @@
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
+                </LinearLayout>
+
+                <!-- Recent Inpaints Scrollable Row (Last 5 Successful Results) -->
+                <LinearLayout
+                    android:id="@+id/cardRecentInpaints"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_mage_card"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Recent Inpaints"
+                                android:textColor="#18204E"
+                                android:textSize="14.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Last 5 successful outputs · Tap to open"
+                                android:textColor="#7C69A3"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/txtRecentCount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_mage_chip_active"
+                            android:paddingStart="9dp"
+                            android:paddingTop="3dp"
+                            android:paddingEnd="9dp"
+                            android:paddingBottom="3dp"
+                            android:text="0 / 5"
+                            android:textColor="#9D174D"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/txtRecentEmpty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_mage_input"
+                        android:gravity="center"
+                        android:padding="10dp"
+                        android:text="No recent inpaints yet — completed results appear here (last 5)."
+                        android:textColor="#8A76B0"
+                        android:textSize="11.5sp" />
+
+                    <HorizontalScrollView
+                        android:id="@+id/scrollRecentInpaints"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:scrollbars="none"
+                        android:visibility="gone">
+
+                        <LinearLayout
+                            android:id="@+id/rowRecentInpaints"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
+                    </HorizontalScrollView>
                 </LinearLayout>
 
                 <!-- Prompt & Negative Prompt Card -->

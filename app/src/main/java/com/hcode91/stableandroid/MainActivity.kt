@@ -32,10 +32,13 @@ import android.text.TextWatcher
 import android.app.Dialog
 import android.view.Gravity
 import android.widget.FrameLayout
+import android.graphics.BitmapFactory
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Toast
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import kotlin.concurrent.thread
 import kotlin.random.Random
@@ -210,9 +213,28 @@ class MainActivity : Activity() {
     private lateinit var screenHome: View
     private lateinit var screenSettings: View
     private lateinit var txtModelQuick: TextView
+    private data class RecentInpaintItem(
+        val id: String,
+        val fileName: String,
+        val modeName: String,
+        val seed: Long,
+        val prompt: String,
+        val timestampMs: Long,
+    )
+    private lateinit var txtAppVersion: TextView
     private lateinit var cardOutput: View
-    private lateinit var imgOutputPreview: ImageView
+    private lateinit var imgOutputPreview: ZoomImageView
+    private lateinit var txtOutputPlaceholder: TextView
+    private lateinit var txtOutputZoomBadge: TextView
+    private lateinit var btnResetZoomOutput: Button
+    private lateinit var btnZoomOutput: Button
     private lateinit var btnCompareOutput: Button
+    private lateinit var txtRecentCount: TextView
+    private lateinit var txtRecentEmpty: TextView
+    private lateinit var scrollRecentInpaints: HorizontalScrollView
+    private lateinit var rowRecentInpaints: LinearLayout
+    private var lastOutputBitmapRef: Bitmap? = null
+    private val recentInpaints = mutableListOf<RecentInpaintItem>()
     private lateinit var progressSettings: ProgressBar
     private lateinit var txtSettingsStatus: TextView
     private lateinit var btnSettingsCancel: Button
@@ -243,6 +265,8 @@ class MainActivity : Activity() {
         setupSpinners()
         restorePrefs()
         setupListeners()
+        applyVersionBadge()
+        loadRecentInpaintsFromDisk()
         showPreviousSession()
         checkGpuCrashMarker()
         // The queue only lives for one session; drop photos left over from a previous one.
@@ -377,9 +401,18 @@ class MainActivity : Activity() {
         screenHome = findViewById(R.id.screenHome)
         screenSettings = findViewById(R.id.screenSettings)
         txtModelQuick = findViewById(R.id.txtModelQuick)
+        txtAppVersion = findViewById(R.id.txtAppVersion)
         cardOutput = findViewById(R.id.cardOutput)
         imgOutputPreview = findViewById(R.id.imgOutputPreview)
+        txtOutputPlaceholder = findViewById(R.id.txtOutputPlaceholder)
+        txtOutputZoomBadge = findViewById(R.id.txtOutputZoomBadge)
+        btnResetZoomOutput = findViewById(R.id.btnResetZoomOutput)
+        btnZoomOutput = findViewById(R.id.btnZoomOutput)
         btnCompareOutput = findViewById(R.id.btnCompareOutput)
+        txtRecentCount = findViewById(R.id.txtRecentCount)
+        txtRecentEmpty = findViewById(R.id.txtRecentEmpty)
+        scrollRecentInpaints = findViewById(R.id.scrollRecentInpaints)
+        rowRecentInpaints = findViewById(R.id.rowRecentInpaints)
         progressSettings = findViewById(R.id.progressSettings)
         txtSettingsStatus = findViewById(R.id.txtSettingsStatus)
         btnSettingsCancel = findViewById(R.id.btnSettingsCancel)
@@ -457,8 +490,14 @@ class MainActivity : Activity() {
             comparingOutput = !comparingOutput
             updateOutputPreview()
         }
-        imgOutputPreview.setOnClickListener { showZoomOutputDialog() }
-        findViewById<Button>(R.id.btnZoomOutput).setOnClickListener { showZoomOutputDialog() }
+        imgOutputPreview.onZoomChanged = { scale ->
+            txtOutputZoomBadge.text = String.format(java.util.Locale.US, "%.1fx", scale)
+        }
+        btnResetZoomOutput.setOnClickListener {
+            imgOutputPreview.resetZoom()
+            appendLog("Output preview: zoom reset to 1.0x")
+        }
+        btnZoomOutput.setOnClickListener { showZoomOutputDialog() }
         findViewById<Button>(R.id.btnMageClear).setOnClickListener {
             if (busy) return@setOnClickListener
             if (mode == 0 && canvas.hasMask()) {
@@ -1891,6 +1930,7 @@ class MainActivity : Activity() {
                         if (k == 0) clearResults()
                         results += f
                         resultSeeds += p.seed + k
+                        recordRecentInpaint(f, p.seed + k, "Inpaint", p.prompt)
                         autoSaveIfHidden(listOf(f))
                         if (k == 0) showResultAt(0) else updateUi()
                     }
@@ -2576,6 +2616,10 @@ class MainActivity : Activity() {
                         if (first) clearCreateResults()
                         createResults += finished
                         createSeeds += seed + k
+                        if (mode != 3) {
+                            val mLabel = if (mode == 2) "Text2Img" else "Img2Img"
+                            recordRecentInpaint(finished, seed + k, mLabel, prompt)
+                        }
                         autoSaveIfHidden(listOf(finished))
                         if (first) showResultAt(0) else updateUi()
                     }
@@ -3395,18 +3439,230 @@ class MainActivity : Activity() {
     }
 
     private fun updateOutputPreview() {
+        cardOutput.visibility = View.VISIBLE
         val res = currentResult()
         if (res == null) {
-            cardOutput.visibility = View.GONE
-            imgOutputPreview.setImageDrawable(null)
+            imgOutputPreview.bitmap = null
+            imgOutputPreview.visibility = View.INVISIBLE
+            txtOutputPlaceholder.visibility = View.VISIBLE
+            txtOutputZoomBadge.text = "1.0x"
+            lastOutputBitmapRef = null
+            btnCompareOutput.isEnabled = false
+            btnCompareOutput.text = "Before / After"
+            btnCompareOutput.setBackgroundResource(R.drawable.bg_mage_chip)
+            btnResetZoomOutput.isEnabled = false
+            btnZoomOutput.isEnabled = false
             return
         }
-        cardOutput.visibility = View.VISIBLE
+        txtOutputPlaceholder.visibility = View.GONE
+        imgOutputPreview.visibility = View.VISIBLE
         val orig = if (mode == 0) canvas.image else (stylizeSource ?: canvas.image)
         val shown = if (comparingOutput && orig != null) orig else res
-        imgOutputPreview.setImageBitmap(shown)
+        if (lastOutputBitmapRef !== res) {
+            lastOutputBitmapRef = res
+            imgOutputPreview.resetZoom()
+        }
+        imgOutputPreview.bitmap = shown
+        btnCompareOutput.isEnabled = orig != null
+        btnResetZoomOutput.isEnabled = true
+        btnZoomOutput.isEnabled = true
         btnCompareOutput.text = if (comparingOutput) "Showing: Original" else "Before / After"
         btnCompareOutput.setBackgroundResource(if (comparingOutput) R.drawable.bg_mage_chip_active else R.drawable.bg_mage_chip)
+    }
+
+    private fun applyVersionBadge() {
+        val coreBadge = try { getString(R.string.inpaint_version_badge) } catch (_: Throwable) { "V0.1.0" }
+        val badgeText = try {
+            val pkg = packageManager.getPackageInfo(packageName, 0)
+            val buildNo = if (Build.VERSION.SDK_INT >= 28) pkg.longVersionCode else @Suppress("DEPRECATION") pkg.versionCode.toLong()
+            if (packageName == "com.nvmkdream.inpaint.stableandroid") {
+                "${pkg.versionName ?: coreBadge} · Build $buildNo"
+            } else {
+                "Inpaint $coreBadge · App ${pkg.versionName ?: ""} ($buildNo)"
+            }
+        } catch (_: Throwable) {
+            coreBadge
+        }
+        txtAppVersion.text = badgeText
+        appendLog("Version info: $badgeText")
+    }
+
+    private fun recentInpaintsDir(): File = File(filesDir, "recent_inpaints").apply { mkdirs() }
+
+    private fun recentIndexFile(): File = File(recentInpaintsDir(), "index.json")
+
+    private fun saveRecentIndexLocked() {
+        val arr = JSONArray()
+        recentInpaints.forEach { item ->
+            arr.put(JSONObject().apply {
+                put("id", item.id)
+                put("fileName", item.fileName)
+                put("modeName", item.modeName)
+                put("seed", item.seed)
+                put("prompt", item.prompt)
+                put("timestampMs", item.timestampMs)
+            })
+        }
+        recentIndexFile().writeText(arr.toString())
+    }
+
+    private fun loadRecentInpaintsFromDisk() {
+        try {
+            val idx = recentIndexFile()
+            if (!idx.exists()) {
+                renderRecentInpaintsRow()
+                return
+            }
+            val arr = JSONArray(idx.readText())
+            recentInpaints.clear()
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val fileName = obj.optString("fileName")
+                if (fileName.isBlank() || !File(recentInpaintsDir(), fileName).exists()) continue
+                recentInpaints += RecentInpaintItem(
+                    id = obj.optString("id", System.currentTimeMillis().toString()),
+                    fileName = fileName,
+                    modeName = obj.optString("modeName", "Inpaint"),
+                    seed = obj.optLong("seed", -1L),
+                    prompt = obj.optString("prompt", ""),
+                    timestampMs = obj.optLong("timestampMs", 0L),
+                )
+                if (recentInpaints.size >= 5) break
+            }
+            renderRecentInpaintsRow()
+            if (recentInpaints.isNotEmpty()) {
+                appendLog("Recent inpaints: restored ${recentInpaints.size}/5 item(s)")
+            }
+        } catch (t: Throwable) {
+            appendLog("Recent inpaints load error: ${t.message}")
+            renderRecentInpaintsRow()
+        }
+    }
+
+    private fun recordRecentInpaint(bmp: Bitmap, seed: Long, modeName: String, promptText: String) {
+        if (bmp.isRecycled) return
+        val copy = try { bmp.copy(Bitmap.Config.ARGB_8888, false) } catch (_: Throwable) { null } ?: return
+        val now = System.currentTimeMillis()
+        val id = "${now}_${Random.nextInt(100, 999)}"
+        val fileName = "recent_$id.png"
+        val item = RecentInpaintItem(
+            id = id,
+            fileName = fileName,
+            modeName = modeName,
+            seed = seed,
+            prompt = promptText.take(160),
+            timestampMs = now,
+        )
+        thread(name = "save-recent-inpaint") {
+            try {
+                val outFile = File(recentInpaintsDir(), fileName)
+                outFile.outputStream().use { fos ->
+                    copy.compress(Bitmap.CompressFormat.PNG, 95, fos)
+                }
+                ui.post {
+                    recentInpaints.add(0, item)
+                    while (recentInpaints.size > 5) {
+                        val dropped = recentInpaints.removeAt(recentInpaints.lastIndex)
+                        try { File(recentInpaintsDir(), dropped.fileName).delete() } catch (_: Throwable) { }
+                    }
+                    try { saveRecentIndexLocked() } catch (_: Throwable) { }
+                    renderRecentInpaintsRow()
+                    appendLog("Recent inpaints: saved [$modeName] ${copy.width}x${copy.height} (seed=$seed) · ${recentInpaints.size}/5")
+                }
+            } catch (t: Throwable) {
+                ui.post { appendLog("Recent inpaints save failed: ${t.message}") }
+            } finally {
+                copy.recycle()
+            }
+        }
+    }
+
+    private fun renderRecentInpaintsRow() {
+        rowRecentInpaints.removeAllViews()
+        txtRecentCount.text = "${recentInpaints.size} / 5"
+        if (recentInpaints.isEmpty()) {
+            txtRecentEmpty.visibility = View.VISIBLE
+            scrollRecentInpaints.visibility = View.GONE
+            return
+        }
+        txtRecentEmpty.visibility = View.GONE
+        scrollRecentInpaints.visibility = View.VISIBLE
+        val d = resources.displayMetrics.density
+        val thumbPx = (78 * d).toInt()
+        recentInpaints.forEachIndexed { idx, item ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setBackgroundResource(R.drawable.bg_mage_input)
+                setPadding((6 * d).toInt(), (6 * d).toInt(), (6 * d).toInt(), (6 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    marginEnd = if (idx < recentInpaints.lastIndex) (8 * d).toInt() else 0
+                }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { openRecentInpaint(item) }
+            }
+            val iv = ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(thumbPx, thumbPx)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                contentDescription = "Recent ${item.modeName} output"
+            }
+            val f = File(recentInpaintsDir(), item.fileName)
+            if (f.exists()) {
+                val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
+                BitmapFactory.decodeFile(f.absolutePath, opts)?.let { iv.setImageBitmap(it) }
+            }
+            val lbl = TextView(this).apply {
+                text = "#${idx + 1} · ${item.modeName}"
+                textSize = 10.5f
+                setTextColor(Color.parseColor("#18204E"))
+                maxLines = 1
+                setPadding(0, (4 * d).toInt(), 0, 0)
+            }
+            card.addView(iv)
+            card.addView(lbl)
+            rowRecentInpaints.addView(card)
+        }
+    }
+
+    private fun openRecentInpaint(item: RecentInpaintItem) {
+        if (busy || restoringBlocks()) return
+        val file = File(recentInpaintsDir(), item.fileName)
+        if (!file.exists()) {
+            appendLog("Recent inpaints: missing file ${item.fileName}")
+            toast("Recent image file no longer exists")
+            recentInpaints.removeAll { it.id == item.id }
+            try { saveRecentIndexLocked() } catch (_: Throwable) { }
+            renderRecentInpaintsRow()
+            return
+        }
+        thread(name = "open-recent-inpaint") {
+            val bmp = try { BitmapFactory.decodeFile(file.absolutePath) } catch (_: Throwable) { null }
+            ui.post {
+                if (bmp == null) {
+                    appendLog("Recent inpaints: failed to decode ${item.fileName}")
+                    toast("Could not open recent image")
+                    return@post
+                }
+                if (mode != 0) switchMode(0)
+                clearResults()
+                results += bmp
+                resultSeeds += item.seed
+                resultIndex = 0
+                canvas.result = bmp
+                canvas.showResult = true
+                autoSaved = false
+                if (item.prompt.isNotBlank()) {
+                    editPrompt.setText(item.prompt)
+                }
+                updateUi()
+                appendLog("Recent inpaints: opened [${item.modeName}] ${bmp.width}x${bmp.height} (seed=${item.seed})")
+                toast("Loaded recent #${recentInpaints.indexOfFirst { it.id == item.id } + 1} (${item.modeName})")
+            }
+        }
     }
 
     private fun showZoomOutputDialog() {
@@ -4131,6 +4387,7 @@ class MainActivity : Activity() {
                                     val cutout = SmartMaskEngine.applyAlphaCutout(target, alpha)
                                     results += cutout
                                     resultSeeds += lastSeed
+                                    recordRecentInpaint(cutout, lastSeed, "BG Remove", "")
                                     showResultAt(results.lastIndex)
                                     toast("Background removed! Tap ⬇ Download PNG to save transparent image.")
                                 }
@@ -4272,6 +4529,7 @@ class MainActivity : Activity() {
                     if (nFixed > 0) {
                         results += fixed
                         resultSeeds += seed
+                        recordRecentInpaint(fixed, seed, "Face/Hand Fix", editPrompt.text.toString())
                         autoSaveIfHidden(listOf(fixed))
                         showResultAt(results.lastIndex)
                         toast("Fixed $nFixed face/hand region(s)!")
@@ -4316,6 +4574,7 @@ class MainActivity : Activity() {
                     setBusy(false, "🔍 Upscaled to ${outW}×${outH}")
                     results += upBmp
                     resultSeeds += lastSeed
+                    recordRecentInpaint(upBmp, lastSeed, "Upscale 2x", "")
                     autoSaveIfHidden(listOf(upBmp))
                     showResultAt(results.lastIndex)
                     toast("Upscaled 2x (${outW}×${outH})!")

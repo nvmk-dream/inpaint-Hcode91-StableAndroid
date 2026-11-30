@@ -44,6 +44,11 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Stamp Inpaint version badge
+        run: |
+          sed -i 's|<string name="inpaint_version_badge">.*</string>|<string name="inpaint_version_badge">V0.1.0-R'"${{ github.run_number }}"'</string>|' app/src/main/res/values/inpaint_strings.xml
+          cat app/src/main/res/values/inpaint_strings.xml
+
       - name: Build release APK
         run: ./gradlew --no-daemon assembleRelease
 

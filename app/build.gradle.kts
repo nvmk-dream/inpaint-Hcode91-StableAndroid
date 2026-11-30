@@ -12,9 +12,9 @@ android {
         applicationId = "com.nvmkdream.inpaint.stableandroid"
         minSdk = 29
         targetSdk = 36
-        val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 6
+        val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 18
         versionCode = buildNumber
-        versionName = "0.1.$buildNumber"
+        versionName = "V0.1.0-R$buildNumber"
 
         ndk { abiFilters += listOf("arm64-v8a") }
 
