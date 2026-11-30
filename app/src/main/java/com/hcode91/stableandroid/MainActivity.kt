@@ -34,6 +34,7 @@ import android.view.Gravity
 import android.widget.FrameLayout
 import android.graphics.BitmapFactory
 import android.widget.HorizontalScrollView
+import android.widget.ScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Toast
@@ -222,6 +223,7 @@ class MainActivity : Activity() {
         val timestampMs: Long,
     )
     private lateinit var txtAppVersion: TextView
+    private lateinit var homeScroll: ScrollView
     private lateinit var cardOutput: View
     private lateinit var imgOutputPreview: ZoomImageView
     private lateinit var txtOutputPlaceholder: TextView
@@ -402,6 +404,7 @@ class MainActivity : Activity() {
         screenSettings = findViewById(R.id.screenSettings)
         txtModelQuick = findViewById(R.id.txtModelQuick)
         txtAppVersion = findViewById(R.id.txtAppVersion)
+        homeScroll = findViewById(R.id.settingsScroll)
         cardOutput = findViewById(R.id.cardOutput)
         imgOutputPreview = findViewById(R.id.imgOutputPreview)
         txtOutputPlaceholder = findViewById(R.id.txtOutputPlaceholder)
@@ -1932,7 +1935,7 @@ class MainActivity : Activity() {
                         resultSeeds += p.seed + k
                         recordRecentInpaint(f, p.seed + k, "Inpaint", p.prompt)
                         autoSaveIfHidden(listOf(f))
-                        if (k == 0) showResultAt(0) else updateUi()
+                        if (k == 0) { showResultAt(0); scrollToOutputPreview() } else updateUi()
                     }
                 }
                 val secs = (System.currentTimeMillis() - started) / 1000.0
@@ -2621,7 +2624,7 @@ class MainActivity : Activity() {
                             recordRecentInpaint(finished, seed + k, mLabel, prompt)
                         }
                         autoSaveIfHidden(listOf(finished))
-                        if (first) showResultAt(0) else updateUi()
+                        if (first) { showResultAt(0); scrollToOutputPreview() } else updateUi()
                     }
                     made++
                 }
@@ -3438,6 +3441,12 @@ class MainActivity : Activity() {
         updateUi()
     }
 
+    private fun scrollToOutputPreview() {
+        homeScroll.post {
+            homeScroll.smoothScrollTo(0, cardOutput.top)
+        }
+    }
+
     private fun updateOutputPreview() {
         cardOutput.visibility = View.VISIBLE
         val res = currentResult()
@@ -3659,6 +3668,7 @@ class MainActivity : Activity() {
                     editPrompt.setText(item.prompt)
                 }
                 updateUi()
+                scrollToOutputPreview()
                 appendLog("Recent inpaints: opened [${item.modeName}] ${bmp.width}x${bmp.height} (seed=${item.seed})")
                 toast("Loaded recent #${recentInpaints.indexOfFirst { it.id == item.id } + 1} (${item.modeName})")
             }
@@ -4389,6 +4399,7 @@ class MainActivity : Activity() {
                                     resultSeeds += lastSeed
                                     recordRecentInpaint(cutout, lastSeed, "BG Remove", "")
                                     showResultAt(results.lastIndex)
+                                    scrollToOutputPreview()
                                     toast("Background removed! Tap ⬇ Download PNG to save transparent image.")
                                 }
                                 1 -> {
@@ -4532,6 +4543,7 @@ class MainActivity : Activity() {
                         recordRecentInpaint(fixed, seed, "Face/Hand Fix", editPrompt.text.toString())
                         autoSaveIfHidden(listOf(fixed))
                         showResultAt(results.lastIndex)
+                        scrollToOutputPreview()
                         toast("Fixed $nFixed face/hand region(s)!")
                     } else {
                         fixed.recycle()
@@ -4577,6 +4589,7 @@ class MainActivity : Activity() {
                     recordRecentInpaint(upBmp, lastSeed, "Upscale 2x", "")
                     autoSaveIfHidden(listOf(upBmp))
                     showResultAt(results.lastIndex)
+                    scrollToOutputPreview()
                     toast("Upscaled 2x (${outW}×${outH})!")
                 }
             } catch (t: Throwable) {
