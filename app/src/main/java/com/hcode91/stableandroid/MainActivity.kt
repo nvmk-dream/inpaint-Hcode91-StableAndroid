@@ -4404,6 +4404,9 @@ class MainActivity : Activity() {
         private const val REQ_MOTION = 9
         private const val REQ_RESTORE_EDITED = 10
         private const val REQ_RESTORE_ORIGINAL = 11
+        private const val REQ_SAVE_CUSTOM_FOLDER = 12
+        private const val REQ_MOBILE_UPLOAD_SINGLE = 13
+        private const val REQ_MOBILE_IMPORT_FOLDER = 14
     }
 
     // ---------------------------------------------------------------- Girls Cloud, Save Popups, Settings Tabs & Mobile Model Upload
