@@ -85,3 +85,18 @@ jobs:
           files: release-apk/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Auto-trigger My Dream Women APK build
+        if: github.event_name != 'pull_request'
+        env:
+          MDW_TOKEN: ${{ secrets.MDW_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$MDW_TOKEN" ]; then
+            echo "MDW_DISPATCH_TOKEN secret not set; My Dream Women scheduled auto-sync will pick up this release."
+            exit 0
+          fi
+          curl -fsSL -X POST \
+            -H "Authorization: Bearer $MDW_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/nvmk-dream/My-dream-women-V-3.0/dispatches" \
+            -d '{"event_type":"inpaint-updated","client_payload":{"inpaint_tag":"v0.1.0-r'"${{ github.run_number }}"'"}}'
