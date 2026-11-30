@@ -3,22 +3,21 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#09050C">
+    android:background="#FDF2F8">
 
-    <!-- Ultra-Deluxe Floral Background Theme -->
     <ImageView
         android:id="@+id/imgFloralThemeBg"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:contentDescription="Floral theme background"
+        android:alpha="0.06"
+        android:contentDescription="Pastel floral theme background"
         android:scaleType="centerCrop"
         android:src="@drawable/img_floral_bg" />
 
-    <!-- Soft dark velvet scrim so floral petals stay rich while foreground stays razor sharp -->
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#6E07040B" />
+        android:background="#E6FDF2F8" />
 
     <!-- ==================== SCREEN 1: HOME SCREEN ==================== -->
     <LinearLayout
@@ -51,7 +50,7 @@
                     android:layout_width="34dp"
                     android:layout_height="34dp"
                     android:layout_marginEnd="9dp"
-                    android:contentDescription="@string/app_name"
+                    android:contentDescription="@string/inpaint_app_name"
                     android:scaleType="centerCrop"
                     android:src="@mipmap/ic_launcher_round" />
 
@@ -65,8 +64,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:letterSpacing="0.02"
-                        android:text="@string/app_name"
-                        android:textColor="#FFF8FC"
+                        android:text="@string/inpaint_app_name"
+                        android:textColor="#18204E"
                         android:textSize="18sp"
                         android:textStyle="bold" />
 
@@ -88,7 +87,7 @@
                     android:paddingEnd="9dp"
                     android:paddingBottom="4dp"
                     android:text="No Filter"
-                    android:textColor="#FFF8FC"
+                    android:textColor="#18204E"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -102,7 +101,7 @@
                     android:paddingEnd="12dp"
                     android:text="⚙ Settings"
                     android:textAllCaps="false"
-                    android:textColor="#F5F5F7"
+                    android:textColor="#18204E"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -117,25 +116,25 @@
 
                 <Button
                     android:id="@+id/btnTabInpaint"
-                    style="@style/TabBtn"
+                    style="@style/InpaintTabBtn"
                     android:layout_weight="1.35"
                     android:text="Mask Inpaint" />
 
                 <Button
                     android:id="@+id/btnTabCreate"
-                    style="@style/TabBtn"
+                    style="@style/InpaintTabBtn"
                     android:layout_weight="1.35"
                     android:text="Direct Edit" />
 
                 <Button
                     android:id="@+id/btnTabText"
-                    style="@style/TabBtn"
+                    style="@style/InpaintTabBtn"
                     android:layout_weight="0.85"
                     android:text="Text" />
 
                 <Button
                     android:id="@+id/btnTabVideo"
-                    style="@style/TabBtn"
+                    style="@style/InpaintTabBtn"
                     android:layout_weight="0.85"
                     android:text="Video" />
             </LinearLayout>
@@ -178,7 +177,7 @@
                     android:paddingEnd="11dp"
                     android:text="Load"
                     android:textAllCaps="false"
-                    android:textColor="#160912"
+                    android:textColor="#FFFFFF"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -192,7 +191,7 @@
                     android:paddingEnd="10dp"
                     android:text="⚡ Turbo: OFF"
                     android:textAllCaps="false"
-                    android:textColor="#F7A8C8"
+                    android:textColor="#BE185D"
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -230,7 +229,7 @@
                         android:layout_weight="1"
                         android:layout_marginEnd="8dp"
                         android:text="Select Source Image &amp; tap Load above"
-                        android:textColor="#E2D6EA"
+                        android:textColor="#5B4B8A"
                         android:textSize="12sp" />
 
                     <Button
@@ -243,7 +242,7 @@
                         android:paddingEnd="9dp"
                         android:text="Log"
                         android:textAllCaps="false"
-                        android:textColor="#F7A8C8"
+                        android:textColor="#BE185D"
                         android:textSize="10sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -274,19 +273,19 @@
                     android:layout_height="300dp"
                     android:background="@drawable/bg_mage_card"
                     android:clipToOutline="true"
-                    android:padding="2dp">
+                    android:padding="3dp">
 
                     <com.hcode91.stableandroid.MaskCanvasView
                         android:id="@+id/canvas"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:background="#121216" />
+                        android:background="#FAF5FF" />
 
                     <LinearLayout
                         android:id="@+id/emptySourceOverlay"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:background="#17171B"
+                        android:background="#FAF5FF"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
@@ -294,48 +293,105 @@
                         android:padding="16dp">
 
                         <TextView
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
+                            android:layout_width="46dp"
+                            android:layout_height="46dp"
                             android:background="@drawable/bg_mage_circle"
                             android:gravity="center"
                             android:text="+"
-                            android:textColor="#F5F5F7"
-                            android:textSize="26sp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:text="Source Image"
-                            android:textColor="#F5F5F7"
-                            android:textSize="16sp"
+                            android:textColor="#BE185D"
+                            android:textSize="25sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
+                            android:layout_marginTop="8dp"
+                            android:text="Source Image Upload"
+                            android:textColor="#18204E"
+                            android:textSize="15.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
                             android:gravity="center"
-                            android:text="Click to add JPEG or PNG"
-                            android:textColor="#8E8E9A"
-                            android:textSize="13sp" />
+                            android:text="Mobile Gallery அல்லது Girls Cloud-லிருந்து 1-click எடுக்கலாம்"
+                            android:textColor="#5B4B8A"
+                            android:textSize="12sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:gravity="center"
+                            android:orientation="horizontal">
+
+                            <Button
+                                android:id="@+id/btnSourceMobile"
+                                android:layout_width="0dp"
+                                android:layout_height="42dp"
+                                android:layout_marginEnd="8dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_mage_btn_primary"
+                                android:text="📱 Mobile Gallery"
+                                android:textAllCaps="false"
+                                android:textColor="#FFFFFF"
+                                android:textSize="12.5sp"
+                                android:textStyle="bold" />
+
+                            <Button
+                                android:id="@+id/btnSourceCloud"
+                                android:layout_width="0dp"
+                                android:layout_height="42dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_mage_btn_secondary"
+                                android:text="☁ Girls Cloud"
+                                android:textAllCaps="false"
+                                android:textColor="#6B21A8"
+                                android:textSize="12.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
                     </LinearLayout>
 
-                    <Button
-                        android:id="@+id/btnChangeSource"
+                    <LinearLayout
+                        android:id="@+id/rowSourceQuickActions"
                         android:layout_width="wrap_content"
-                        android:layout_height="32dp"
+                        android:layout_height="wrap_content"
                         android:layout_gravity="top|end"
                         android:layout_margin="8dp"
-                        android:background="@drawable/bg_mage_btn_secondary"
-                        android:minWidth="0dp"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:text="Change Photo"
-                        android:textAllCaps="false"
-                        android:textColor="#F2F2F7"
-                        android:textSize="11sp"
-                        android:visibility="gone" />
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <Button
+                            android:id="@+id/btnChangeSource"
+                            android:layout_width="wrap_content"
+                            android:layout_height="32dp"
+                            android:layout_marginEnd="6dp"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:minWidth="0dp"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp"
+                            android:text="📱 Gallery"
+                            android:textAllCaps="false"
+                            android:textColor="#18204E"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnChangeSourceCloud"
+                            android:layout_width="wrap_content"
+                            android:layout_height="32dp"
+                            android:background="@drawable/bg_mage_chip_active"
+                            android:minWidth="0dp"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp"
+                            android:text="☁ Cloud"
+                            android:textAllCaps="false"
+                            android:textColor="#9D174D"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
                 </FrameLayout>
 
                 <!-- Brush Tools Strip (2 neat rows so Expand ↓ and all tools are always visible) -->
@@ -353,10 +409,10 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal">
 
-                        <Button android:id="@+id/btnImage" style="@style/ToolBtn" android:layout_width="0dp" android:layout_weight="1" android:text="Image" />
-                        <Button android:id="@+id/btnBrush" style="@style/ToolBtn" android:layout_width="0dp" android:layout_weight="1" android:text="Brush" />
-                        <Button android:id="@+id/btnUndo" style="@style/ToolBtn" android:layout_width="0dp" android:layout_weight="0.9" android:text="Undo" />
-                        <Button android:id="@+id/btnClear" style="@style/ToolBtn" android:layout_width="0dp" android:layout_weight="1.2" android:text="Clear Mask" />
+                        <Button android:id="@+id/btnImage" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="1" android:text="Image" />
+                        <Button android:id="@+id/btnBrush" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="1" android:text="Brush" />
+                        <Button android:id="@+id/btnUndo" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="0.9" android:text="Undo" />
+                        <Button android:id="@+id/btnClear" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="1.2" android:text="Clear Mask" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -364,10 +420,10 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal">
 
-                        <Button android:id="@+id/btnInvert" style="@style/ToolBtn" android:layout_width="0dp" android:layout_weight="1" android:text="Invert" />
-                        <Button android:id="@+id/btnExpand" style="@style/ToolBtn" android:layout_width="0dp" android:layout_weight="1.2" android:text="Expand ↓" android:textColor="#F7A8C8" android:textStyle="bold" />
-                        <Button android:id="@+id/btnFit" style="@style/ToolBtn" android:layout_width="0dp" android:layout_weight="0.8" android:text="Fit" />
-                        <Button android:id="@+id/btnToggle" style="@style/ToolBtn" android:layout_width="0dp" android:layout_weight="1" android:text="Result" />
+                        <Button android:id="@+id/btnInvert" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="1" android:text="Invert" />
+                        <Button android:id="@+id/btnExpand" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="1.2" android:text="Expand ↓" android:textColor="#BE185D" android:textStyle="bold" />
+                        <Button android:id="@+id/btnFit" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="0.8" android:text="Fit" />
+                        <Button android:id="@+id/btnToggle" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="1" android:text="Result" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -375,10 +431,10 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal">
 
-                        <Button android:id="@+id/btnAutoMask" style="@style/ToolBtn" android:layout_width="0dp" android:layout_weight="1.1" android:text="🎯 Auto Tap" android:textColor="#80CBC4" android:textStyle="bold" />
-                        <Button android:id="@+id/btnRemoveBg" style="@style/ToolBtn" android:layout_width="0dp" android:layout_weight="1.1" android:text="✂ Remove BG" android:textColor="#F7A8C8" android:textStyle="bold" />
-                        <Button android:id="@+id/btnPoseMode" style="@style/ToolBtn" android:layout_width="0dp" android:layout_weight="0.9" android:text="🕺 Pose" android:textColor="#FFE082" android:textStyle="bold" />
-                        <Button android:id="@+id/btnPosePreset" style="@style/ToolBtn" android:layout_width="0dp" android:layout_weight="0.9" android:text="Pose ▾" android:textColor="#D8C6DF" />
+                        <Button android:id="@+id/btnAutoMask" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="1.1" android:text="🎯 Auto Tap" android:textColor="#7C3AED" android:textStyle="bold" />
+                        <Button android:id="@+id/btnRemoveBg" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="1.1" android:text="✂ Remove BG" android:textColor="#BE185D" android:textStyle="bold" />
+                        <Button android:id="@+id/btnPoseMode" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="0.9" android:text="🕺 Pose" android:textColor="#9333EA" android:textStyle="bold" />
+                        <Button android:id="@+id/btnPosePreset" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="0.9" android:text="Pose ▾" android:textColor="#5B4B8A" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -432,7 +488,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="Output Preview"
-                            android:textColor="#F5F5F7"
+                            android:textColor="#18204E"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
@@ -446,7 +502,7 @@
                             android:paddingEnd="10dp"
                             android:text="Before / After"
                             android:textAllCaps="false"
-                            android:textColor="#F2F2F7"
+                            android:textColor="#18204E"
                             android:textSize="11sp" />
                     </LinearLayout>
 
@@ -465,7 +521,7 @@
                             android:layout_height="34dp"
                             android:background="@drawable/bg_mage_btn_secondary"
                             android:text="◀"
-                            android:textColor="#FFFFFF" />
+                            android:textColor="#18204E" />
 
                         <TextView
                             android:id="@+id/txtResult"
@@ -473,7 +529,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
-                            android:textColor="#FFFFFF"
+                            android:textColor="#18204E"
                             android:textSize="12sp"
                             android:textStyle="bold" />
 
@@ -483,7 +539,7 @@
                             android:layout_height="34dp"
                             android:background="@drawable/bg_mage_btn_secondary"
                             android:text="▶"
-                            android:textColor="#FFFFFF" />
+                            android:textColor="#18204E" />
                     </LinearLayout>
 
                     <ImageView
@@ -498,7 +554,7 @@
                         android:padding="2dp"
                         android:scaleType="fitCenter" />
 
-                    <!-- Prominent Zoom & Download Buttons -->
+                    <!-- Prominent Zoom Fullscreen Button -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -507,29 +563,73 @@
 
                         <Button
                             android:id="@+id/btnZoomOutput"
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="40dp"
-                            android:layout_marginEnd="8dp"
-                            android:layout_weight="1"
                             android:background="@drawable/bg_mage_btn_secondary"
                             android:text="🔍 Zoom Fullscreen"
                             android:textAllCaps="false"
-                            android:textColor="#F5F5F7"
+                            android:textColor="#6B21A8"
                             android:textSize="13sp"
                             android:textStyle="bold" />
 
                         <Button
                             android:id="@+id/btnSave"
                             android:layout_width="0dp"
-                            android:layout_height="40dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_mage_btn_primary"
-                            android:enabled="false"
-                            android:text="⬇ Download PNG"
-                            android:textAllCaps="false"
-                            android:textColor="#160912"
-                            android:textSize="13sp"
+                            android:layout_height="0dp"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <!-- Dedicated Save / Download Card (Mobile Gallery & Girls Cloud) -->
+                    <LinearLayout
+                        android:id="@+id/cardSaveDownload"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_mage_input"
+                        android:orientation="vertical"
+                        android:padding="10dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Save / Download Output"
+                            android:textColor="#9D174D"
+                            android:textSize="12.5sp"
                             android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:orientation="horizontal">
+
+                            <Button
+                                android:id="@+id/btnSaveGallery"
+                                android:layout_width="0dp"
+                                android:layout_height="42dp"
+                                android:layout_marginEnd="8dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_mage_btn_primary"
+                                android:enabled="false"
+                                android:text="📱 Save Gallery"
+                                android:textAllCaps="false"
+                                android:textColor="#FFFFFF"
+                                android:textSize="12.5sp"
+                                android:textStyle="bold" />
+
+                            <Button
+                                android:id="@+id/btnSaveCloud"
+                                android:layout_width="0dp"
+                                android:layout_height="42dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_mage_btn_secondary"
+                                android:enabled="false"
+                                android:text="☁ Save Cloud"
+                                android:textAllCaps="false"
+                                android:textColor="#6B21A8"
+                                android:textSize="12.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
                     </LinearLayout>
 
                     <LinearLayout
@@ -548,7 +648,7 @@
                             android:enabled="false"
                             android:text="Keep &amp; continue"
                             android:textAllCaps="false"
-                            android:textColor="#FFFFFF"
+                            android:textColor="#18204E"
                             android:textSize="12sp" />
 
                         <Button
@@ -560,7 +660,7 @@
                             android:enabled="false"
                             android:text="Restore original"
                             android:textAllCaps="false"
-                            android:textColor="#CCCCCC"
+                            android:textColor="#5B4B8A"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -580,7 +680,7 @@
                             android:enabled="false"
                             android:text="✨ Fix Face/Hand"
                             android:textAllCaps="false"
-                            android:textColor="#F7A8C8"
+                            android:textColor="#BE185D"
                             android:textSize="12sp"
                             android:textStyle="bold" />
 
@@ -593,7 +693,7 @@
                             android:enabled="false"
                             android:text="🔍 Upscale 2x"
                             android:textAllCaps="false"
-                            android:textColor="#80CBC4"
+                            android:textColor="#7C3AED"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -619,7 +719,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="Prompt"
-                            android:textColor="#F5F5F7"
+                            android:textColor="#18204E"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
@@ -633,7 +733,7 @@
                             android:paddingEnd="10dp"
                             android:text="Describe"
                             android:textAllCaps="false"
-                            android:textColor="#D0D0DC"
+                            android:textColor="#18204E"
                             android:textSize="11sp" />
                     </LinearLayout>
 
@@ -643,7 +743,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="Mode A: Paint mask over area, then enter prompt"
-                        android:textColor="#8E8E9A"
+                        android:textColor="#6B5A99"
                         android:textSize="11sp" />
 
                     <EditText
@@ -657,8 +757,8 @@
                         android:inputType="textMultiLine|textCapSentences"
                         android:minLines="3"
                         android:padding="12dp"
-                        android:textColor="#FFFFFF"
-                        android:textColorHint="#6E6E7A"
+                        android:textColor="#18204E"
+                        android:textColorHint="#9A89B8"
                         android:textSize="14sp" />
 
                     <!-- Live CLIP Tokenization Viewer & Balance Display -->
@@ -685,7 +785,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:text="Tokens: 0 / 75 · மீதி (Balance): 75"
-                                android:textColor="#80CBC4"
+                                android:textColor="#7C3AED"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
 
@@ -700,7 +800,7 @@
                                 android:paddingEnd="8dp"
                                 android:text="Tokens ▾"
                                 android:textAllCaps="false"
-                                android:textColor="#D0D0DC"
+                                android:textColor="#18204E"
                                 android:textSize="10sp" />
                         </LinearLayout>
 
@@ -712,8 +812,8 @@
                             android:layout_marginTop="4dp"
                             android:max="75"
                             android:progress="0"
-                            android:progressBackgroundTint="#2A2A35"
-                            android:progressTint="#80CBC4" />
+                            android:progressBackgroundTint="#E9D5FF"
+                            android:progressTint="#7C3AED" />
 
                         <LinearLayout
                             android:id="@+id/layoutTokenViewer"
@@ -728,7 +828,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="Negative: 0 / 75 (மீதி: 75)"
-                                android:textColor="#9A9AA8"
+                                android:textColor="#5B4B8A"
                                 android:textSize="10sp" />
 
                             <HorizontalScrollView
@@ -778,7 +878,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:text="Prompt Negative"
-                        android:textColor="#CFCFD8"
+                        android:textColor="#5B4B8A"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -793,8 +893,8 @@
                         android:inputType="textMultiLine"
                         android:minLines="2"
                         android:padding="10dp"
-                        android:textColor="#FFFFFF"
-                        android:textColorHint="#6E6E7A"
+                        android:textColor="#18204E"
+                        android:textColorHint="#9A89B8"
                         android:textSize="13sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -821,7 +921,7 @@
                 android:background="@drawable/bg_mage_btn_secondary"
                 android:text="Clear"
                 android:textAllCaps="false"
-                android:textColor="#F2F2F7"
+                android:textColor="#18204E"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -833,7 +933,7 @@
                 android:background="@drawable/bg_mage_btn_primary"
                 android:text="Inpaint"
                 android:textAllCaps="false"
-                android:textColor="#160912"
+                android:textColor="#FFFFFF"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -848,7 +948,7 @@
                 android:paddingEnd="14dp"
                 android:text="Cancel"
                 android:textAllCaps="false"
-                android:textColor="#F7A8C8"
+                android:textColor="#BE185D"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
@@ -886,7 +986,7 @@
                 android:paddingEnd="12dp"
                 android:text="← Back"
                 android:textAllCaps="false"
-                android:textColor="#FFF8FC"
+                android:textColor="#18204E"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -894,7 +994,7 @@
                 android:layout_width="28dp"
                 android:layout_height="28dp"
                 android:layout_marginStart="10dp"
-                android:contentDescription="@string/app_name"
+                android:contentDescription="@string/inpaint_app_name"
                 android:scaleType="centerCrop"
                 android:src="@mipmap/ic_launcher_round" />
 
@@ -904,7 +1004,7 @@
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:text="Inpaint SD · Settings"
-                android:textColor="#FFF8FC"
+                android:textColor="#18204E"
                 android:textSize="17sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -951,7 +1051,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="Tap any Auto-Download button to fetch &amp; auto-load"
-                            android:textColor="#C4C4CE"
+                            android:textColor="#5B4B8A"
                             android:textSize="12sp" />
 
                         <Button
@@ -964,10 +1064,129 @@
                             android:paddingEnd="10dp"
                             android:text="Cancel"
                             android:textAllCaps="false"
-                            android:textColor="#F7A8C8"
+                            android:textColor="#BE185D"
                             android:textSize="11sp"
                             android:visibility="gone" />
                     </LinearLayout>
+                </LinearLayout>
+
+                <!-- Settings Sub-Tab Switcher (Models | Generation | GPU | Queue/Log) -->
+                <LinearLayout
+                    android:id="@+id/rowSettingsSubTabs"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_mage_card"
+                    android:orientation="horizontal"
+                    android:padding="4dp">
+
+                    <Button
+                        android:id="@+id/tabSetModels"
+                        style="@style/InpaintTabBtn"
+                        android:background="@drawable/bg_mage_pill_active"
+                        android:text="Models"
+                        android:textColor="#FFFFFF" />
+
+                    <Button
+                        android:id="@+id/tabSetGen"
+                        style="@style/InpaintTabBtn"
+                        android:background="@drawable/bg_mage_pill_inactive"
+                        android:text="Generation" />
+
+                    <Button
+                        android:id="@+id/tabSetEngine"
+                        style="@style/InpaintTabBtn"
+                        android:background="@drawable/bg_mage_pill_inactive"
+                        android:text="GPU" />
+
+                    <Button
+                        android:id="@+id/tabSetLog"
+                        style="@style/InpaintTabBtn"
+                        android:background="@drawable/bg_mage_pill_inactive"
+                        android:text="Queue/Log" />
+                </LinearLayout>
+
+                <!-- ========== TAB 0: MODELS (Upload from Mobile + Auto-Download) ========== -->
+                <LinearLayout
+                    android:id="@+id/sectionSetModels"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                <!-- Upload Model from Mobile Card (.onnx, .bin/.ncnn, .safetensors) -->
+                <LinearLayout
+                    android:id="@+id/cardMobileUpload"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:background="@drawable/bg_mage_card"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Upload Model from Mobile"
+                        android:textColor="#9D174D"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Single .onnx upload/replace/delete, 1-tap Folder auto-import (.onnx), மற்றும் .bin / .ncnn.param + .ncnn.bin / .safetensors local import:"
+                        android:textColor="#5B4B8A"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/txtMobileUploadStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:textColor="#9333EA"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnMobileUploadSingle"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_mage_btn_primary"
+                            android:text="📁 Upload File"
+                            android:textAllCaps="false"
+                            android:textColor="#FFFFFF"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnMobileImportFolder"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:text="📂 Auto-Import Folder"
+                            android:textAllCaps="false"
+                            android:textColor="#6B21A8"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/containerMobileSlots"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="vertical" />
                 </LinearLayout>
 
                 <!-- ========== CARD 1: ALL MODELS AUTO-DOWNLOAD ========== -->
@@ -983,7 +1202,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Models Auto-Download (Offline · No Filter)"
-                        android:textColor="#F7A8C8"
+                        android:textColor="#BE185D"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
@@ -993,7 +1212,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="Use hf-mirror.com (try if Hugging Face is slow)"
-                        android:textColor="#C4C4CE"
+                        android:textColor="#5B4B8A"
                         android:textSize="12sp" />
 
                     <!-- 1. Base SD 1.5 Inpaint Checkpoints -->
@@ -1002,13 +1221,13 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:text="1. Base SD 1.5 Inpaint Checkpoints"
-                        android:textColor="#F5F5F7"
+                        android:textColor="#18204E"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/txtModel"
-                        style="@style/Label"
+                        style="@style/InpaintLabel"
                         android:text="No .safetensors chosen" />
 
                     <Button
@@ -1019,7 +1238,7 @@
                         android:background="@drawable/bg_mage_btn_primary"
                         android:text="⬇ Auto-Download: AbsoluteReality v1.8.1 Inpaint (3.97 GB)"
                         android:textAllCaps="false"
-                        android:textColor="#160912"
+                        android:textColor="#FFFFFF"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -1031,7 +1250,7 @@
                         android:background="@drawable/bg_mage_btn_primary"
                         android:text="⬇ Auto-Download: Realistic Vision V6.0 Inpaint (1.99 GB)"
                         android:textAllCaps="false"
-                        android:textColor="#160912"
+                        android:textColor="#FFFFFF"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -1043,7 +1262,7 @@
                         android:background="@drawable/bg_mage_btn_secondary"
                         android:text="⬇ Auto-Download: Realistic Vision V5.1 Inpaint (1.99 GB)"
                         android:textAllCaps="false"
-                        android:textColor="#F2F2F7"
+                        android:textColor="#18204E"
                         android:textSize="12sp" />
 
                     <Button
@@ -1054,7 +1273,7 @@
                         android:background="@drawable/bg_mage_btn_secondary"
                         android:text="⬇ Auto-Download: Deliberate v6 Inpaint (1.99 GB)"
                         android:textAllCaps="false"
-                        android:textColor="#F2F2F7"
+                        android:textColor="#18204E"
                         android:textSize="12sp" />
 
                     <LinearLayout
@@ -1072,7 +1291,7 @@
                             android:background="@drawable/bg_mage_btn_secondary"
                             android:text="Checkpoints"
                             android:textAllCaps="false"
-                            android:textColor="#FFFFFF"
+                            android:textColor="#18204E"
                             android:textSize="12sp" />
 
                         <Button
@@ -1084,7 +1303,7 @@
                             android:background="@drawable/bg_mage_btn_secondary"
                             android:text="Pick file"
                             android:textAllCaps="false"
-                            android:textColor="#FFFFFF"
+                            android:textColor="#18204E"
                             android:textSize="12sp" />
 
                         <Button
@@ -1095,7 +1314,7 @@
                             android:background="@drawable/bg_mage_btn_secondary"
                             android:text="Load"
                             android:textAllCaps="false"
-                            android:textColor="#F7A8C8"
+                            android:textColor="#BE185D"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -1106,13 +1325,13 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
                         android:text="2. Speed LoRA (LCM 4-6 Steps · 3x-5x Faster)"
-                        android:textColor="#F5F5F7"
+                        android:textColor="#18204E"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/txtLora"
-                        style="@style/Label"
+                        style="@style/InpaintLabel"
                         android:text="LoRA: none" />
 
                     <Button
@@ -1123,7 +1342,7 @@
                         android:background="@drawable/bg_mage_btn_secondary"
                         android:text="⬇ Auto-Download: LCM LoRA SD 1.5 (128 MB)"
                         android:textAllCaps="false"
-                        android:textColor="#F7A8C8"
+                        android:textColor="#BE185D"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -1147,9 +1366,9 @@
                             android:layout_height="wrap_content"
                             android:text="Remove" />
 
-                        <LinearLayout style="@style/Cell">
-                            <TextView style="@style/Label" android:text="Strength" />
-                            <EditText android:id="@+id/editLoraStrength" style="@style/Field" android:inputType="numberDecimal" android:text="1.0" />
+                        <LinearLayout style="@style/InpaintCell">
+                            <TextView style="@style/InpaintLabel" android:text="Strength" />
+                            <EditText android:id="@+id/editLoraStrength" style="@style/InpaintField" android:inputType="numberDecimal" android:text="1.0" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -1159,13 +1378,13 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
                         android:text="3. Video Motion Module (AnimateDiff v3)"
-                        android:textColor="#F5F5F7"
+                        android:textColor="#18204E"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/txtMotion"
-                        style="@style/Label"
+                        style="@style/InpaintLabel"
                         android:text="Video motion module: none" />
 
                     <Button
@@ -1176,7 +1395,7 @@
                         android:background="@drawable/bg_mage_btn_secondary"
                         android:text="⬇ Auto-Download: AnimateDiff v3 Motion Module (1.56 GB)"
                         android:textAllCaps="false"
-                        android:textColor="#F2F2F7"
+                        android:textColor="#18204E"
                         android:textSize="12sp" />
 
                     <Button
@@ -1191,13 +1410,13 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
                         android:text="4. Describe Image Model (Florence-2 ONNX)"
-                        android:textColor="#F5F5F7"
+                        android:textColor="#18204E"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/txtDescribe"
-                        style="@style/Label"
+                        style="@style/InpaintLabel"
                         android:text="Describe model: not installed" />
 
                     <Button
@@ -1208,7 +1427,7 @@
                         android:background="@drawable/bg_mage_btn_secondary"
                         android:text="⬇ Auto-Download: Florence-2 Describe Bundle (4 files · 262 MB)"
                         android:textAllCaps="false"
-                        android:textColor="#F2F2F7"
+                        android:textColor="#18204E"
                         android:textSize="12sp" />
 
                     <LinearLayout
@@ -1236,13 +1455,13 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
                         android:text="4b. Auto Mask, Remove BG, Face/Hand Fix, Upscale &amp; Pose"
-                        android:textColor="#F7A8C8"
+                        android:textColor="#BE185D"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/txtSam"
-                        style="@style/Label"
+                        style="@style/InpaintLabel"
                         android:text="Auto Tap Mask (SlimSAM): not downloaded" />
                     <Button
                         android:id="@+id/btnDlSam"
@@ -1252,12 +1471,12 @@
                         android:background="@drawable/bg_mage_btn_secondary"
                         android:text="⬇ Get Auto Tap Mask · SlimSAM (13 MB)"
                         android:textAllCaps="false"
-                        android:textColor="#80CBC4"
+                        android:textColor="#7C3AED"
                         android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/txtRmbg"
-                        style="@style/Label"
+                        style="@style/InpaintLabel"
                         android:text="Remove BG (BiRefNet Lite · RMBG 2.0): not downloaded" />
                     <Button
                         android:id="@+id/btnDlRmbg"
@@ -1267,12 +1486,12 @@
                         android:background="@drawable/bg_mage_btn_secondary"
                         android:text="⬇ Get Remove BG · BiRefNet Lite (109 MB)"
                         android:textAllCaps="false"
-                        android:textColor="#F7A8C8"
+                        android:textColor="#BE185D"
                         android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/txtDetailer"
-                        style="@style/Label"
+                        style="@style/InpaintLabel"
                         android:text="Face &amp; Hand Auto-Fix (ADetailer): not downloaded" />
                     <Button
                         android:id="@+id/btnDlDetailer"
@@ -1282,7 +1501,7 @@
                         android:background="@drawable/bg_mage_btn_secondary"
                         android:text="⬇ Get Face &amp; Hand Detector (12 MB)"
                         android:textAllCaps="false"
-                        android:textColor="#F2F2F7"
+                        android:textColor="#18204E"
                         android:textSize="12sp" />
 
                     <CheckBox
@@ -1291,12 +1510,12 @@
                         android:layout_height="wrap_content"
                         android:checked="false"
                         android:text="Auto-Fix Faces &amp; Hands after every Inpaint/Create"
-                        android:textColor="#DDDDDD"
+                        android:textColor="#18204E"
                         android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/txtUpscaler"
-                        style="@style/Label"
+                        style="@style/InpaintLabel"
                         android:text="GPU Upscaler (RealESRGAN x2+): not downloaded" />
                     <Button
                         android:id="@+id/btnDlUpscaler"
@@ -1306,12 +1525,12 @@
                         android:background="@drawable/bg_mage_btn_secondary"
                         android:text="⬇ Get RealESRGAN x2+ Upscaler (64 MB)"
                         android:textAllCaps="false"
-                        android:textColor="#80CBC4"
+                        android:textColor="#7C3AED"
                         android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/txtOpenPose"
-                        style="@style/Label"
+                        style="@style/InpaintLabel"
                         android:text="OpenPose ControlNet (Pose Change): not downloaded" />
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -1327,7 +1546,7 @@
                             android:background="@drawable/bg_mage_btn_secondary"
                             android:text="⬇ Get OpenPose ControlNet (689 MB)"
                             android:textAllCaps="false"
-                            android:textColor="#FFE082"
+                            android:textColor="#9333EA"
                             android:textSize="12sp" />
                         <Button
                             android:id="@+id/btnClearOpenPose"
@@ -1336,7 +1555,7 @@
                             android:background="@drawable/bg_mage_btn_secondary"
                             android:text="Unload"
                             android:textAllCaps="false"
-                            android:textColor="#CCCCCC"
+                            android:textColor="#5B4B8A"
                             android:textSize="12sp" />
                     </LinearLayout>
                     <LinearLayout
@@ -1345,12 +1564,12 @@
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
                         <TextView
-                            style="@style/Label"
+                            style="@style/InpaintLabel"
                             android:layout_marginEnd="8dp"
                             android:text="Pose Control Strength (0.4 - 1.2):" />
                         <EditText
                             android:id="@+id/editControlStrength"
-                            style="@style/Field"
+                            style="@style/InpaintField"
                             android:layout_width="80dp"
                             android:inputType="numberDecimal"
                             android:text="0.85" />
@@ -1362,13 +1581,13 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
                         android:text="5. Custom Adreno GPU Driver (Turnip)"
-                        android:textColor="#F5F5F7"
+                        android:textColor="#18204E"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/txtDriver"
-                        style="@style/Label"
+                        style="@style/InpaintLabel"
                         android:text="GPU driver: system" />
 
                     <Button
@@ -1379,7 +1598,7 @@
                         android:background="@drawable/bg_mage_btn_secondary"
                         android:text="⬇ Auto-Download: Mesa Turnip Adreno Driver v26 R8 (3.3 MB)"
                         android:textAllCaps="false"
-                        android:textColor="#F2F2F7"
+                        android:textColor="#18204E"
                         android:textSize="12sp" />
 
                     <LinearLayout
@@ -1403,20 +1622,29 @@
                     </LinearLayout>
                 </LinearLayout>
 
+                </LinearLayout> <!-- end sectionSetModels -->
+
                 <!-- ========== CARD 2: OTHER ENGINE & QUALITY SETTINGS ========== -->
                 <LinearLayout
+                    android:id="@+id/cardSettingsOther"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="16dp"
                     android:background="@drawable/bg_mage_card"
                     android:orientation="vertical"
-                    android:padding="14dp">
+                    android:padding="14dp"
+                    android:visibility="gone">
 
+                    <LinearLayout
+                        android:id="@+id/sectionSetGen"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Generation, Quality &amp; Hardware Settings"
-                        android:textColor="#F7A8C8"
+                        android:text="Generation &amp; Quality Settings"
+                        android:textColor="#BE185D"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
@@ -1425,7 +1653,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:text="Quick Denoise Strength"
-                        android:textColor="#D0D0DC"
+                        android:textColor="#18204E"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -1435,7 +1663,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="⚡ Turbo Mode (3x-6x faster: LCM 6 steps / 10 steps + 384px + Fast VAE)"
-                        android:textColor="#F7A8C8"
+                        android:textColor="#BE185D"
                         android:textSize="12sp" />
 
                     <LinearLayout
@@ -1454,7 +1682,7 @@
                             android:background="@drawable/bg_mage_chip"
                             android:text="0.45"
                             android:textAllCaps="false"
-                            android:textColor="#D0D0DC"
+                            android:textColor="#18204E"
                             android:textSize="11sp" />
 
                         <Button
@@ -1466,7 +1694,7 @@
                             android:background="@drawable/bg_mage_chip"
                             android:text="0.65"
                             android:textAllCaps="false"
-                            android:textColor="#D0D0DC"
+                            android:textColor="#18204E"
                             android:textSize="11sp" />
 
                         <Button
@@ -1478,7 +1706,7 @@
                             android:background="@drawable/bg_mage_chip"
                             android:text="0.85"
                             android:textAllCaps="false"
-                            android:textColor="#D0D0DC"
+                            android:textColor="#18204E"
                             android:textSize="11sp" />
 
                         <Button
@@ -1489,7 +1717,7 @@
                             android:background="@drawable/bg_mage_chip"
                             android:text="1.0"
                             android:textAllCaps="false"
-                            android:textColor="#D0D0DC"
+                            android:textColor="#18204E"
                             android:textSize="11sp" />
                     </LinearLayout>
 
@@ -1499,19 +1727,19 @@
                         android:layout_marginTop="8dp"
                         android:orientation="horizontal">
 
-                        <LinearLayout style="@style/Cell">
-                            <TextView style="@style/Label" android:text="Steps" />
-                            <EditText android:id="@+id/editSteps" style="@style/Field" android:inputType="number" android:text="20" />
+                        <LinearLayout style="@style/InpaintCell">
+                            <TextView style="@style/InpaintLabel" android:text="Steps" />
+                            <EditText android:id="@+id/editSteps" style="@style/InpaintField" android:inputType="number" android:text="20" />
                         </LinearLayout>
 
-                        <LinearLayout style="@style/Cell">
-                            <TextView style="@style/Label" android:text="CFG" />
-                            <EditText android:id="@+id/editCfg" style="@style/Field" android:inputType="numberDecimal" android:text="7" />
+                        <LinearLayout style="@style/InpaintCell">
+                            <TextView style="@style/InpaintLabel" android:text="CFG" />
+                            <EditText android:id="@+id/editCfg" style="@style/InpaintField" android:inputType="numberDecimal" android:text="7" />
                         </LinearLayout>
 
-                        <LinearLayout android:id="@+id/cellStrength" style="@style/Cell">
-                            <TextView style="@style/Label" android:text="Denoise" />
-                            <EditText android:id="@+id/editStrength" style="@style/Field" android:inputType="numberDecimal" android:text="1.0" />
+                        <LinearLayout android:id="@+id/cellStrength" style="@style/InpaintCell">
+                            <TextView style="@style/InpaintLabel" android:text="Denoise" />
+                            <EditText android:id="@+id/editStrength" style="@style/InpaintField" android:inputType="numberDecimal" android:text="1.0" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -1521,14 +1749,14 @@
                         android:gravity="bottom"
                         android:orientation="horizontal">
 
-                        <LinearLayout style="@style/Cell" android:layout_weight="2">
-                            <TextView style="@style/Label" android:text="Seed (-1 = random)" />
-                            <EditText android:id="@+id/editSeed" style="@style/Field" android:inputType="numberSigned" android:text="-1" />
+                        <LinearLayout style="@style/InpaintCell" android:layout_weight="2">
+                            <TextView style="@style/InpaintLabel" android:text="Seed (-1 = random)" />
+                            <EditText android:id="@+id/editSeed" style="@style/InpaintField" android:inputType="numberSigned" android:text="-1" />
                         </LinearLayout>
 
-                        <LinearLayout style="@style/Cell">
-                            <TextView style="@style/Label" android:text="Images" />
-                            <EditText android:id="@+id/editImages" style="@style/Field" android:inputType="number" android:text="1" />
+                        <LinearLayout style="@style/InpaintCell">
+                            <TextView style="@style/InpaintLabel" android:text="Images" />
+                            <EditText android:id="@+id/editImages" style="@style/InpaintField" android:inputType="number" android:text="1" />
                         </LinearLayout>
 
                         <Button
@@ -1543,14 +1771,14 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal">
 
-                        <LinearLayout style="@style/Cell">
-                            <TextView style="@style/Label" android:text="Sampler" />
-                            <Spinner android:id="@+id/spinSampler" style="@style/Spin" />
+                        <LinearLayout style="@style/InpaintCell">
+                            <TextView style="@style/InpaintLabel" android:text="Sampler" />
+                            <Spinner android:id="@+id/spinSampler" style="@style/InpaintSpin" />
                         </LinearLayout>
 
-                        <LinearLayout style="@style/Cell">
-                            <TextView style="@style/Label" android:text="Scheduler" />
-                            <Spinner android:id="@+id/spinScheduler" style="@style/Spin" />
+                        <LinearLayout style="@style/InpaintCell">
+                            <TextView style="@style/InpaintLabel" android:text="Scheduler" />
+                            <Spinner android:id="@+id/spinScheduler" style="@style/InpaintSpin" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -1560,14 +1788,14 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal">
 
-                        <LinearLayout android:id="@+id/cellWorkSize" style="@style/Cell">
-                            <TextView style="@style/Label" android:text="Working size" />
-                            <Spinner android:id="@+id/spinSize" style="@style/Spin" />
+                        <LinearLayout android:id="@+id/cellWorkSize" style="@style/InpaintCell">
+                            <TextView style="@style/InpaintLabel" android:text="Working size" />
+                            <Spinner android:id="@+id/spinSize" style="@style/InpaintSpin" />
                         </LinearLayout>
 
-                        <LinearLayout android:id="@+id/cellArea" style="@style/Cell">
-                            <TextView style="@style/Label" android:text="Inpaint area" />
-                            <Spinner android:id="@+id/spinArea" style="@style/Spin" />
+                        <LinearLayout android:id="@+id/cellArea" style="@style/InpaintCell">
+                            <TextView style="@style/InpaintLabel" android:text="Inpaint area" />
+                            <Spinner android:id="@+id/spinArea" style="@style/InpaintSpin" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -1577,7 +1805,7 @@
                         android:layout_height="wrap_content"
                         android:checked="true"
                         android:text="Only change the masked area (blend edges)"
-                        android:textColor="#DDDDDD" />
+                        android:textColor="#18204E" />
 
                     <LinearLayout
                         android:id="@+id/rowFeather"
@@ -1588,7 +1816,7 @@
 
                         <TextView
                             android:id="@+id/txtFeather"
-                            style="@style/Label"
+                            style="@style/InpaintLabel"
                             android:layout_marginTop="0dp"
                             android:text="Edge feather" />
 
@@ -1607,7 +1835,7 @@
                         android:layout_height="wrap_content"
                         android:checked="false"
                         android:text="Match colours to the surrounding area"
-                        android:textColor="#DDDDDD" />
+                        android:textColor="#18204E" />
 
                     <CheckBox
                         android:id="@+id/chkAutoSave"
@@ -1615,7 +1843,7 @@
                         android:layout_height="wrap_content"
                         android:checked="true"
                         android:text="Save every result to Pictures/StableAndroid automatically"
-                        android:textColor="#DDDDDD" />
+                        android:textColor="#18204E" />
 
                     <!-- Style / Text size / Video controls -->
                     <LinearLayout
@@ -1626,17 +1854,17 @@
                         android:orientation="horizontal"
                         android:visibility="gone">
 
-                        <LinearLayout style="@style/Cell" android:layout_weight="2">
-                            <TextView style="@style/Label" android:text="Style" />
-                            <Spinner android:id="@+id/spinStyle" style="@style/Spin" />
+                        <LinearLayout style="@style/InpaintCell" android:layout_weight="2">
+                            <TextView style="@style/InpaintLabel" android:text="Style" />
+                            <Spinner android:id="@+id/spinStyle" style="@style/InpaintSpin" />
                         </LinearLayout>
 
                         <LinearLayout
                             android:id="@+id/cellTxtSize"
-                            style="@style/Cell"
+                            style="@style/InpaintCell"
                             android:visibility="gone">
-                            <TextView style="@style/Label" android:text="Size" />
-                            <Spinner android:id="@+id/spinTxtSize" style="@style/Spin" />
+                            <TextView style="@style/InpaintLabel" android:text="Size" />
+                            <Spinner android:id="@+id/spinTxtSize" style="@style/InpaintSpin" />
                         </LinearLayout>
 
                         <Button
@@ -1649,7 +1877,7 @@
                             android:paddingRight="10dp"
                             android:text="Expand / Pose"
                             android:textAllCaps="false"
-                            android:textColor="#F7A8C8"
+                            android:textColor="#BE185D"
                             android:textSize="12sp" />
 
                         <Button
@@ -1671,8 +1899,8 @@
                         android:orientation="vertical"
                         android:visibility="gone">
 
-                        <TextView style="@style/Label" android:text="Video length (8 frames a second)" />
-                        <Spinner android:id="@+id/spinFrames" style="@style/Spin" />
+                        <TextView style="@style/InpaintLabel" android:text="Video length (8 frames a second)" />
+                        <Spinner android:id="@+id/spinFrames" style="@style/InpaintSpin" />
                     </LinearLayout>
 
                     <CheckBox
@@ -1681,11 +1909,18 @@
                         android:layout_height="wrap_content"
                         android:checked="false"
                         android:text="Sharpen faces (enlarge ×2, then redraw each face; slower)"
-                        android:textColor="#DDDDDD"
+                        android:textColor="#18204E"
                         android:visibility="gone" />
 
-                    <TextView style="@style/Label" android:text="Run on" />
-                    <Spinner android:id="@+id/spinCompute" style="@style/Spin" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:id="@+id/sectionSetEngine"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+                    <TextView style="@style/InpaintLabel" android:text="Run on" />
+                    <Spinner android:id="@+id/spinCompute" style="@style/InpaintSpin" />
 
                     <CheckBox
                         android:id="@+id/chkGpuF32"
@@ -1693,7 +1928,7 @@
                         android:layout_height="wrap_content"
                         android:checked="false"
                         android:text="GPU full precision (slower; try if images come out grey or black; applies after restart)"
-                        android:textColor="#DDDDDD" />
+                        android:textColor="#18204E" />
 
                     <CheckBox
                         android:id="@+id/chkGpuSafe"
@@ -1701,21 +1936,21 @@
                         android:layout_height="wrap_content"
                         android:checked="true"
                         android:text="GPU safe mode (avoids shaders some drivers can't build; applies after restart)"
-                        android:textColor="#DDDDDD" />
+                        android:textColor="#18204E" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal">
 
-                        <LinearLayout style="@style/Cell" android:layout_weight="2">
-                            <TextView style="@style/Label" android:text="Weights in memory" />
-                            <Spinner android:id="@+id/spinWeights" style="@style/Spin" />
+                        <LinearLayout style="@style/InpaintCell" android:layout_weight="2">
+                            <TextView style="@style/InpaintLabel" android:text="Weights in memory" />
+                            <Spinner android:id="@+id/spinWeights" style="@style/InpaintSpin" />
                         </LinearLayout>
 
-                        <LinearLayout style="@style/Cell">
-                            <TextView style="@style/Label" android:text="Threads" />
-                            <EditText android:id="@+id/editThreads" style="@style/Field" android:inputType="number" />
+                        <LinearLayout style="@style/InpaintCell">
+                            <TextView style="@style/InpaintLabel" android:text="Threads" />
+                            <EditText android:id="@+id/editThreads" style="@style/InpaintField" android:inputType="number" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -1724,19 +1959,19 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal">
 
-                        <LinearLayout style="@style/Cell">
-                            <TextView style="@style/Label" android:text="CLIP skip" />
-                            <EditText android:id="@+id/editClipSkip" style="@style/Field" android:inputType="numberSigned" android:text="-1" />
+                        <LinearLayout style="@style/InpaintCell">
+                            <TextView style="@style/InpaintLabel" android:text="CLIP skip" />
+                            <EditText android:id="@+id/editClipSkip" style="@style/InpaintField" android:inputType="numberSigned" android:text="-1" />
                         </LinearLayout>
 
-                        <LinearLayout style="@style/Cell" android:layout_weight="2">
+                        <LinearLayout style="@style/InpaintCell" android:layout_weight="2">
                             <CheckBox
                                 android:id="@+id/chkFlash"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:checked="true"
                                 android:text="Flash attention"
-                                android:textColor="#DDDDDD" />
+                                android:textColor="#18204E" />
 
                             <CheckBox
                                 android:id="@+id/chkFastVae"
@@ -1744,7 +1979,7 @@
                                 android:layout_height="wrap_content"
                                 android:checked="false"
                                 android:text="Fast VAE (TAESD)"
-                                android:textColor="#DDDDDD" />
+                                android:textColor="#18204E" />
 
                             <CheckBox
                                 android:id="@+id/chkTiling"
@@ -1752,7 +1987,7 @@
                                 android:layout_height="wrap_content"
                                 android:checked="true"
                                 android:text="Tiled VAE (less RAM)"
-                                android:textColor="#DDDDDD" />
+                                android:textColor="#18204E" />
 
                             <CheckBox
                                 android:id="@+id/chkMmap"
@@ -1760,10 +1995,17 @@
                                 android:layout_height="wrap_content"
                                 android:checked="false"
                                 android:text="Memory-map file"
-                                android:textColor="#DDDDDD" />
+                                android:textColor="#18204E" />
                         </LinearLayout>
                     </LinearLayout>
 
+                    </LinearLayout>
+                    <LinearLayout
+                        android:id="@+id/sectionSetLog"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -1820,7 +2062,7 @@
                         android:orientation="horizontal">
 
                         <TextView
-                            style="@style/Header"
+                            style="@style/InpaintHeader"
                             android:layout_width="0dp"
                             android:layout_weight="1"
                             android:text="Log" />
@@ -1836,12 +2078,13 @@
                         android:id="@+id/txtLog"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="#0A0A0A"
+                        android:background="#FAF5FF"
                         android:fontFamily="monospace"
                         android:padding="6dp"
-                        android:textColor="#9E9E9E"
+                        android:textColor="#5B4B8A"
                         android:textIsSelectable="true"
                         android:textSize="10sp" />
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
         </ScrollView>

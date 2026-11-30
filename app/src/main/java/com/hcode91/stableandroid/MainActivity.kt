@@ -93,6 +93,26 @@ class MainActivity : Activity() {
     private lateinit var btnGenerate: Button
     private lateinit var btnCancel: Button
     private lateinit var btnSave: Button
+    private lateinit var btnSaveGallery: Button
+    private lateinit var btnSaveCloud: Button
+    private lateinit var btnSourceMobile: Button
+    private lateinit var btnSourceCloud: Button
+    private lateinit var btnChangeSourceCloud: Button
+    private lateinit var rowSourceQuickActions: View
+    private lateinit var tabSetModels: Button
+    private lateinit var tabSetGen: Button
+    private lateinit var tabSetEngine: Button
+    private lateinit var tabSetLog: Button
+    private lateinit var sectionSetModels: View
+    private lateinit var cardSettingsOther: View
+    private lateinit var sectionSetGen: View
+    private lateinit var sectionSetEngine: View
+    private lateinit var sectionSetLog: View
+    private lateinit var btnMobileUploadSingle: Button
+    private lateinit var btnMobileImportFolder: Button
+    private lateinit var txtMobileUploadStatus: TextView
+    private lateinit var containerMobileSlots: LinearLayout
+    private var pendingSlotTarget: InpaintModelImportManager.Slot? = null
     private lateinit var btnUseResult: Button
     private lateinit var btnLoadModel: Button
     private lateinit var btnBrush: Button
@@ -217,7 +237,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         installCrashLogger()
         applyGpuEnv()
-        setContentView(R.layout.activity_main)
+        setContentView(R.layout.inpaint_activity_main)
         bindViews()
         applyInsets()
         setupSpinners()
@@ -288,6 +308,8 @@ class MainActivity : Activity() {
         btnGenerate = findViewById(R.id.btnGenerate)
         btnCancel = findViewById(R.id.btnCancel)
         btnSave = findViewById(R.id.btnSave)
+        btnSaveGallery = findViewById(R.id.btnSaveGallery)
+        btnSaveCloud = findViewById(R.id.btnSaveCloud)
         btnUseResult = findViewById(R.id.btnUseResult)
         btnLoadModel = findViewById(R.id.btnLoadModel)
         btnBrush = findViewById(R.id.btnBrush)
@@ -332,6 +354,23 @@ class MainActivity : Activity() {
         rowResults = findViewById(R.id.rowResults)
         emptySourceOverlay = findViewById(R.id.emptySourceOverlay)
         btnChangeSource = findViewById(R.id.btnChangeSource)
+        btnSourceMobile = findViewById(R.id.btnSourceMobile)
+        btnSourceCloud = findViewById(R.id.btnSourceCloud)
+        btnChangeSourceCloud = findViewById(R.id.btnChangeSourceCloud)
+        rowSourceQuickActions = findViewById(R.id.rowSourceQuickActions)
+        tabSetModels = findViewById(R.id.tabSetModels)
+        tabSetGen = findViewById(R.id.tabSetGen)
+        tabSetEngine = findViewById(R.id.tabSetEngine)
+        tabSetLog = findViewById(R.id.tabSetLog)
+        sectionSetModels = findViewById(R.id.sectionSetModels)
+        cardSettingsOther = findViewById(R.id.cardSettingsOther)
+        sectionSetGen = findViewById(R.id.sectionSetGen)
+        sectionSetEngine = findViewById(R.id.sectionSetEngine)
+        sectionSetLog = findViewById(R.id.sectionSetLog)
+        btnMobileUploadSingle = findViewById(R.id.btnMobileUploadSingle)
+        btnMobileImportFolder = findViewById(R.id.btnMobileImportFolder)
+        txtMobileUploadStatus = findViewById(R.id.txtMobileUploadStatus)
+        containerMobileSlots = findViewById(R.id.containerMobileSlots)
         txtModeHint = findViewById(R.id.txtModeHint)
         rowPromptCategories = findViewById(R.id.rowPromptCategories)
         rowPromptChips = findViewById(R.id.rowPromptChips)
@@ -385,7 +424,17 @@ class MainActivity : Activity() {
     private fun setupListeners() {
         findViewById<Button>(R.id.btnImage).setOnClickListener { if (!restoringBlocks()) pickUnifiedImage() }
         emptySourceOverlay.setOnClickListener { if (!restoringBlocks()) pickUnifiedImage() }
+        btnSourceMobile.setOnClickListener { if (!restoringBlocks()) pickUnifiedImage() }
+        btnSourceCloud.setOnClickListener { if (!restoringBlocks()) openGirlsCloudSourcePicker() }
         btnChangeSource.setOnClickListener { if (!restoringBlocks()) pickUnifiedImage() }
+        btnChangeSourceCloud.setOnClickListener { if (!restoringBlocks()) openGirlsCloudSourcePicker() }
+        tabSetModels.setOnClickListener { selectSettingsTab(0) }
+        tabSetGen.setOnClickListener { selectSettingsTab(1) }
+        tabSetEngine.setOnClickListener { selectSettingsTab(2) }
+        tabSetLog.setOnClickListener { selectSettingsTab(3) }
+        btnMobileUploadSingle.setOnClickListener { if (!busy) startSingleMobileModelUploadPicker() }
+        btnMobileImportFolder.setOnClickListener { if (!busy) startMobileModelFolderImport() }
+        refreshMobileUploadSlots()
         findViewById<Button>(R.id.btnOpenSettings).setOnClickListener { showSettingsScreen(true) }
         btnQuickLoad.setOnClickListener { onQuickLoadClicked() }
         btnQuickLog.setOnClickListener { showQuickLogDialog() }
@@ -538,7 +587,9 @@ class MainActivity : Activity() {
         }
         findViewById<Button>(R.id.btnStylePhoto).setOnClickListener { pickImage(REQ_STYLE_IMAGE) }
         findViewById<Button>(R.id.btnCreateExpand).setOnClickListener { if (!busy && !restoringBlocks()) showExpandDialog() }
-        btnSave.setOnClickListener { saveResult() }
+        btnSave.setOnClickListener { openSaveGalleryPopup() }
+        btnSaveGallery.setOnClickListener { openSaveGalleryPopup() }
+        btnSaveCloud.setOnClickListener { openSaveCloudPopup() }
         btnUseResult.setOnClickListener {
             if (restoringBlocks()) return@setOnClickListener
             if (mode != 0) {
@@ -818,6 +869,23 @@ class MainActivity : Activity() {
                 prefs.edit().putString("modelFolder", uri.toString()).apply()
                 showCheckpoints()
             }
+            REQ_MOBILE_UPLOAD_SINGLE -> handleMobileSingleFilePicked(uri)
+            REQ_MOBILE_IMPORT_FOLDER -> {
+                try {
+                    contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                } catch (_: Throwable) { }
+                handleMobileFolderImportPicked(uri)
+            }
+            REQ_SAVE_CUSTOM_FOLDER -> {
+                try {
+                    contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    )
+                } catch (_: Throwable) { }
+                prefs.edit().putString("customGalleryTreeUri", uri.toString()).apply()
+                saveResultToCustomFolder(uri)
+            }
         }
     }
 
@@ -842,7 +910,35 @@ class MainActivity : Activity() {
     }
 
     private fun handleIncomingIntent(intent: Intent?) {
-        if (intent?.action != Intent.ACTION_SEND) return
+        if (intent == null) return
+        intent.getStringExtra("inpaint_cloud_api")?.takeIf { it.isNotBlank() }?.let {
+            GirlsCloudBridge.apiBaseOverride = it
+        }
+        intent.getStringExtra("inpaint_custom_chars_json")?.takeIf { it.isNotBlank() }?.let {
+            GirlsCloudBridge.syncedCustomCharsJson = it
+        }
+        intent.getStringExtra("inpaint_photo_styles_json")?.takeIf { it.isNotBlank() }?.let {
+            GirlsCloudBridge.syncedPhotoStylesJson = it
+        }
+        intent.getStringExtra("inpaint_source_url")?.takeIf { it.startsWith("http") }?.let { urlStr ->
+            txtStatus.text = "Loading photo from Girls Cloud…"
+            thread(name = "intent-cloud-photo") {
+                try {
+                    val bmp = GirlsCloudBridge.downloadBitmap(urlStr, 2048)
+                    ui.post { setUnifiedSourceBitmap(bmp, false) }
+                } catch (t: Throwable) {
+                    ui.post { toast("Could not load photo: ${t.message}") }
+                }
+            }
+            return
+        }
+        intent.getStringExtra("inpaint_source_uri")?.takeIf { it.isNotBlank() }?.let { uriStr ->
+            try {
+                openImage(Uri.parse(uriStr))
+                return
+            } catch (_: Throwable) { }
+        }
+        if (intent.action != Intent.ACTION_SEND) return
         val uri: Uri? = if (Build.VERSION.SDK_INT >= 33) {
             intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
         } else {
@@ -1944,7 +2040,7 @@ class MainActivity : Activity() {
                 val values = ContentValues().apply {
                     put(MediaStore.Images.Media.DISPLAY_NAME, "video_${System.currentTimeMillis()}.gif")
                     put(MediaStore.Images.Media.MIME_TYPE, "image/gif")
-                    put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/StableAndroid")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/MyDreamWomen_Inpaint")
                     put(MediaStore.Images.Media.IS_PENDING, 1)
                 }
                 val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
@@ -2538,7 +2634,7 @@ class MainActivity : Activity() {
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, "sd_${System.currentTimeMillis()}.png")
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/StableAndroid")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/MyDreamWomen_Inpaint")
             put(MediaStore.Images.Media.IS_PENDING, 1)
         }
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
@@ -2613,7 +2709,7 @@ class MainActivity : Activity() {
                 val values = ContentValues().apply {
                     put(MediaStore.Images.Media.DISPLAY_NAME, "inpaint_${System.currentTimeMillis()}.png")
                     put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                    put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/StableAndroid")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/MyDreamWomen_Inpaint")
                     put(MediaStore.Images.Media.IS_PENDING, 1)
                 }
                 val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
@@ -2622,7 +2718,7 @@ class MainActivity : Activity() {
                 values.clear()
                 values.put(MediaStore.Images.Media.IS_PENDING, 0)
                 contentResolver.update(uri, values, null, null)
-                ui.post { toast("Saved to Pictures/StableAndroid") }
+                ui.post { toast("Saved to Pictures/MyDreamWomen_Inpaint") }
             } catch (t: Throwable) {
                 ui.post { toast("Save failed: ${t.message}") }
             }
@@ -2711,6 +2807,7 @@ class MainActivity : Activity() {
         }
         val hasSrc = canvas.image != null || stylizeSource != null
         emptySourceOverlay.visibility = if (mode != 2 && !hasSrc) View.VISIBLE else View.GONE
+        rowSourceQuickActions.visibility = if (mode != 2 && hasSrc) View.VISIBLE else View.GONE
         btnChangeSource.visibility = if (mode != 2 && hasSrc) View.VISIBLE else View.GONE
         val ready = loaded && (mode == 2 || hasSrc)
         btnGenerate.isEnabled = !busy
@@ -2744,10 +2841,10 @@ class MainActivity : Activity() {
         btnPoseMode.isEnabled = !busy && hasSrc
         btnPosePreset.isEnabled = !busy && hasSrc
         btnAutoMask.text = if (canvas.tapSegmentMode) "🎯 Tap: ON" else "🎯 Auto Tap"
-        btnAutoMask.setTextColor(if (canvas.tapSegmentMode) 0xFF160912.toInt() else 0xFF80CBC4.toInt())
+        btnAutoMask.setTextColor(if (canvas.tapSegmentMode) 0xFFFFFFFF.toInt() else 0xFF7C3AED.toInt())
         btnAutoMask.setBackgroundResource(if (canvas.tapSegmentMode) R.drawable.bg_mage_pill_active else 0)
         btnPoseMode.text = if (canvas.poseMode) "🕺 Drag: ON" else "🕺 Pose"
-        btnPoseMode.setTextColor(if (canvas.poseMode) 0xFF160912.toInt() else 0xFFFFE082.toInt())
+        btnPoseMode.setTextColor(if (canvas.poseMode) 0xFFFFFFFF.toInt() else 0xFF9333EA.toInt())
         btnPoseMode.setBackgroundResource(if (canvas.poseMode) R.drawable.bg_mage_pill_active else 0)
         btnFixDetail.isEnabled = !busy && loaded && (currentResult() != null || canvas.image != null)
         btnUpscale.isEnabled = !busy && (currentResult() != null || canvas.image != null)
@@ -2778,8 +2875,11 @@ class MainActivity : Activity() {
             }
         } ?: ("GPU driver: system" + if (customDriverActive) " (restart the app to apply)" else "")
         txtLora.text = loraFile?.let { "LoRA: ${it.name}" } ?: "LoRA: none (optional add-on, e.g. an LCM LoRA for 4–8 step runs)"
-        btnSave.isEnabled = !busy && currentResult() != null
-        btnSave.text = if (autoSaved && currentResult() != null) "⬇ Downloaded ✓" else "⬇ Download PNG"
+        val canSave = !busy && currentResult() != null
+        btnSave.isEnabled = canSave
+        btnSaveGallery.isEnabled = canSave
+        btnSaveCloud.isEnabled = canSave
+        btnSaveGallery.text = if (autoSaved && currentResult() != null) "📱 Saved ✓" else "📱 Save Gallery"
         btnUseResult.isEnabled = !busy && currentResult() != null
         btnToggle.isEnabled = canvas.result != null
         btnToggle.text = if (canvas.showResult) "Original" else "Result"
@@ -2938,7 +3038,7 @@ class MainActivity : Activity() {
 
     private fun styleModeTab(btn: Button, active: Boolean) {
         btn.setBackgroundResource(if (active) R.drawable.bg_mage_pill_active else R.drawable.bg_mage_pill_inactive)
-        btn.setTextColor(if (active) Color.parseColor("#0B0B0E") else Color.parseColor("#A4A4B0"))
+        btn.setTextColor(if (active) Color.parseColor("#FFFFFF") else Color.parseColor("#5B4B8A"))
     }
 
     private fun updateDenoiseButtons() {
@@ -2953,7 +3053,7 @@ class MainActivity : Activity() {
             val b = findViewById<Button>(id)
             val active = cur != null && kotlin.math.abs(cur - target) < 0.03f
             b.setBackgroundResource(if (active) R.drawable.bg_mage_chip_active else R.drawable.bg_mage_chip)
-            b.setTextColor(if (active) Color.parseColor("#FF8A65") else Color.parseColor("#D0D0DC"))
+            b.setTextColor(if (active) Color.parseColor("#E91E8C") else Color.parseColor("#18204E"))
         }
     }
 
@@ -3102,10 +3202,10 @@ class MainActivity : Activity() {
         val balance = chunkLimit - posTokens
 
         val summaryColor = when {
-            hasNonAscii -> Color.parseColor("#FFB74D")
-            posTokens > 75 -> Color.parseColor("#FF8A65")
-            posTokens >= 60 -> Color.parseColor("#FFD54F")
-            else -> Color.parseColor("#80CBC4")
+            hasNonAscii -> Color.parseColor("#BE185D")
+            posTokens > 75 -> Color.parseColor("#E91E8C")
+            posTokens >= 60 -> Color.parseColor("#9333EA")
+            else -> Color.parseColor("#7C3AED")
         }
         val chunkTag = if (posTokens > 75) " (Chunk $chunkNum)" else ""
         val warnTag = if (hasNonAscii) " · ⚠ English tags சிறந்தது" else ""
@@ -3132,7 +3232,7 @@ class MainActivity : Activity() {
                     textSize = 10.5f
                     setPadding((7 * d).toInt(), (3 * d).toInt(), (7 * d).toInt(), (3 * d).toInt())
                     setBackgroundResource(if (inChunk1) R.drawable.bg_mage_chip else R.drawable.bg_mage_chip_active)
-                    setTextColor(if (inChunk1) Color.parseColor("#B2DFDB") else Color.parseColor("#FFAB91"))
+                    setTextColor(if (inChunk1) Color.parseColor("#7C3AED") else Color.parseColor("#BE185D"))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -3144,7 +3244,7 @@ class MainActivity : Activity() {
                 rowPills.addView(TextView(this).apply {
                     text = "Prompt box காலியாக உள்ளது — மேலே தமிழ் chips-ஐத் தட்டவும்"
                     textSize = 10.5f
-                    setTextColor(Color.parseColor("#8E8E9A"))
+                    setTextColor(Color.parseColor("#5B4B8A"))
                 })
             }
         }
@@ -3162,7 +3262,7 @@ class MainActivity : Activity() {
                 textSize = 11f
                 setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
                 setBackgroundResource(if (active) R.drawable.bg_mage_pill_active else R.drawable.bg_mage_pill_inactive)
-                setTextColor(if (active) Color.parseColor("#0B0B0E") else Color.parseColor("#B0B0BC"))
+                setTextColor(if (active) Color.parseColor("#FFFFFF") else Color.parseColor("#5B4B8A"))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     (30 * d).toInt()
@@ -3199,7 +3299,7 @@ class MainActivity : Activity() {
             textSize = 12f
             setPadding((12 * d).toInt(), 0, (12 * d).toInt(), 0)
             setBackgroundResource(R.drawable.bg_mage_chip_active)
-            setTextColor(Color.parseColor("#FF8A65"))
+            setTextColor(Color.parseColor("#E91E8C"))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 (34 * d).toInt()
@@ -3218,7 +3318,7 @@ class MainActivity : Activity() {
                 textSize = 12f
                 setPadding((12 * d).toInt(), 0, (12 * d).toInt(), 0)
                 setBackgroundResource(if (isOn) R.drawable.bg_mage_chip_active else R.drawable.bg_mage_chip)
-                setTextColor(if (isOn) Color.parseColor("#FF8A65") else Color.parseColor("#E2E2EC"))
+                setTextColor(if (isOn) Color.parseColor("#E91E8C") else Color.parseColor("#5B4B8A"))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     (34 * d).toInt()
@@ -3289,6 +3389,7 @@ class MainActivity : Activity() {
     private fun showSettingsScreen(show: Boolean) {
         screenSettings.visibility = if (show) View.VISIBLE else View.GONE
         screenHome.visibility = if (show) View.GONE else View.VISIBLE
+        if (show) refreshMobileUploadSlots()
         if (!show) savePrefs()
         updateUi()
     }
@@ -3315,7 +3416,7 @@ class MainActivity : Activity() {
 
         val dlg = Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val root = FrameLayout(this).apply {
-            setBackgroundColor(Color.parseColor("#08080A"))
+            setBackgroundColor(Color.parseColor("#FDF2F8"))
         }
         val zoomView = ZoomImageView(this).apply {
             bitmap = res
@@ -3330,12 +3431,12 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding((12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
-            setBackgroundColor(Color.parseColor("#AA0B0B0E"))
+            setBackgroundColor(Color.parseColor("#F2FCE7F3"))
         }
         val hint = TextView(this).apply {
             text = "Pinch to zoom · Double-tap"
             textSize = 12f
-            setTextColor(Color.parseColor("#CCCCCC"))
+            setTextColor(Color.parseColor("#5B4B8A"))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         val btnClose = Button(this).apply {
@@ -3357,7 +3458,7 @@ class MainActivity : Activity() {
         val botBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (14 * d).toInt())
-            setBackgroundColor(Color.parseColor("#CC141418"))
+            setBackgroundColor(Color.parseColor("#F5FFFFFF"))
         }
         val btnCmp = Button(this).apply {
             text = "Before / After"
@@ -3377,7 +3478,7 @@ class MainActivity : Activity() {
             text = "⬇ Download PNG"
             isAllCaps = false
             textSize = 13f
-            setTextColor(Color.parseColor("#0B0B0E"))
+            setTextColor(Color.parseColor("#FFFFFF"))
             setBackgroundResource(R.drawable.bg_mage_btn_primary)
             layoutParams = LinearLayout.LayoutParams(0, (44 * d).toInt(), 1f)
             setOnClickListener { saveResult() }
@@ -3434,7 +3535,7 @@ class MainActivity : Activity() {
                     else -> R.drawable.bg_mage_btn_secondary
                 }
             )
-            btn.setTextColor(if (!downloaded && primaryDefault) 0xFF160912.toInt() else 0xFFFFF8FC.toInt())
+            btn.setTextColor(if (!downloaded && primaryDefault) 0xFFFFFFFF.toInt() else if (downloaded) 0xFF9D174D.toInt() else 0xFF18204E.toInt())
         }
 
         styleCheckpointBtn(R.id.btnDlAbsReal, ModelDownloader.checkpoints.first { it.id == "absreal181" }, "AbsoluteReality v1.8.1 Inpaint", "3.97 GB", true)
@@ -3558,17 +3659,17 @@ class MainActivity : Activity() {
             loaded -> {
                 btnQuickLoad.text = "Switch"
                 btnQuickLoad.setBackgroundResource(R.drawable.bg_mage_chip)
-                btnQuickLoad.setTextColor(0xFFF7A8C8.toInt())
+                btnQuickLoad.setTextColor(0xFFBE185D.toInt())
             }
             modelFile != null -> {
                 btnQuickLoad.text = "Load"
                 btnQuickLoad.setBackgroundResource(R.drawable.bg_mage_btn_primary)
-                btnQuickLoad.setTextColor(0xFF160912.toInt())
+                btnQuickLoad.setTextColor(0xFFFFFFFF.toInt())
             }
             else -> {
                 btnQuickLoad.text = "Get"
                 btnQuickLoad.setBackgroundResource(R.drawable.bg_mage_btn_primary)
-                btnQuickLoad.setTextColor(0xFF160912.toInt())
+                btnQuickLoad.setTextColor(0xFFFFFFFF.toInt())
             }
         }
     }
@@ -3623,12 +3724,12 @@ class MainActivity : Activity() {
             this.text = text
             textSize = 11f
             typeface = android.graphics.Typeface.MONOSPACE
-            setTextColor(0xFFEAE2F0.toInt())
+            setTextColor(0xFF18204E.toInt())
             setPadding(36, 24, 36, 24)
             setTextIsSelectable(true)
         }
         val sv = android.widget.ScrollView(this).apply {
-            setBackgroundColor(0xFF120C16.toInt())
+            setBackgroundColor(0xFFFAF5FF.toInt())
             addView(tv)
         }
         val builder = android.app.AlertDialog.Builder(this)
@@ -3660,11 +3761,11 @@ class MainActivity : Activity() {
         if (turboEnabled) {
             btnTurbo.text = if (hasLcm) "⚡ Turbo 8st" else "⚡ Turbo 10st"
             btnTurbo.setBackgroundResource(R.drawable.bg_mage_pill_active)
-            btnTurbo.setTextColor(0xFF160912.toInt())
+            btnTurbo.setTextColor(0xFFFFFFFF.toInt())
         } else {
             btnTurbo.text = "⚡ Turbo: OFF"
             btnTurbo.setBackgroundResource(R.drawable.bg_mage_chip)
-            btnTurbo.setTextColor(0xFFF7A8C8.toInt())
+            btnTurbo.setTextColor(0xFFBE185D.toInt())
         }
     }
 
@@ -4304,4 +4405,335 @@ class MainActivity : Activity() {
         private const val REQ_RESTORE_EDITED = 10
         private const val REQ_RESTORE_ORIGINAL = 11
     }
+
+    // ---------------------------------------------------------------- Girls Cloud, Save Popups, Settings Tabs & Mobile Model Upload
+
+    private fun openGirlsCloudSourcePicker() {
+        GirlsCloudBridge.showCloudSourcePicker(
+            ctx = this,
+            uiHandler = ui,
+            onPhotoPicked = { bmp, label ->
+                setUnifiedSourceBitmap(bmp, mode != 0)
+                toast("Loaded from Girls Cloud ($label)")
+            },
+            onError = { err -> toast(err) }
+        )
+    }
+
+    private fun openSaveGalleryPopup() {
+        if (restoringBlocks()) return
+        if (mode == 3) { saveVideoGif(); return }
+        if (currentResult() == null) { toast("Generate an image first"); return }
+        val savedUri = prefs.getString("customGalleryTreeUri", null)
+        GirlsCloudBridge.showSaveGalleryPopup(
+            ctx = this,
+            savedTreeUriStr = savedUri,
+            onPickCustomFolder = {
+                val i = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                }
+                @Suppress("DEPRECATION")
+                startActivityForResult(i, REQ_SAVE_CUSTOM_FOLDER)
+            },
+            onSaveToDefault = { saveResult() },
+            onSaveToCustomFolder = { treeUri -> saveResultToCustomFolder(treeUri) }
+        )
+    }
+
+    private fun saveResultToCustomFolder(treeUri: Uri) {
+        val bmp = currentResult() ?: return
+        thread(name = "save-custom-tree") {
+            try {
+                val name = "inpaint_${System.currentTimeMillis()}.png"
+                GirlsCloudBridge.writeBitmapToTree(this, treeUri, bmp, name)
+                ui.post { toast("Saved $name to custom folder!") }
+            } catch (t: Throwable) {
+                ui.post { toast("Custom folder save failed: ${t.message}") }
+            }
+        }
+    }
+
+    private fun openSaveCloudPopup() {
+        if (restoringBlocks()) return
+        val bmp = currentResult() ?: run { toast("Generate an image first"); return }
+        GirlsCloudBridge.showSaveCloudPopup(
+            ctx = this,
+            uiHandler = ui,
+            bitmap = bmp,
+            onSaved = { folderLabel -> toast("Saved to $folderLabel!") },
+            onError = { err -> toast(err) }
+        )
+    }
+
+    private fun selectSettingsTab(idx: Int) {
+        val tabs = listOf(tabSetModels, tabSetGen, tabSetEngine, tabSetLog)
+        tabs.forEachIndexed { i, b ->
+            val active = (i == idx)
+            b.setBackgroundResource(if (active) R.drawable.bg_mage_pill_active else R.drawable.bg_mage_pill_inactive)
+            b.setTextColor(if (active) Color.WHITE else Color.parseColor("#5B4B8A"))
+        }
+        sectionSetModels.visibility = if (idx == 0) View.VISIBLE else View.GONE
+        cardSettingsOther.visibility = if (idx != 0) View.VISIBLE else View.GONE
+        sectionSetGen.visibility = if (idx == 1) View.VISIBLE else View.GONE
+        sectionSetEngine.visibility = if (idx == 2) View.VISIBLE else View.GONE
+        sectionSetLog.visibility = if (idx == 3) View.VISIBLE else View.GONE
+    }
+
+    private fun startSingleMobileModelUploadPicker(slot: InpaintModelImportManager.Slot? = null) {
+        if (slot != null) {
+            pendingSlotTarget = slot
+            val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+            }
+            @Suppress("DEPRECATION")
+            startActivityForResult(i, REQ_MOBILE_UPLOAD_SINGLE)
+            return
+        }
+        val items = mutableListOf("Auto-Detect (.onnx / .bin / .ncnn / .safetensors / .pth)")
+        val slots = InpaintModelImportManager.Slot.values().toList()
+        slots.forEach { items += it.label }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Upload Model from Mobile")
+            .setItems(items.toTypedArray()) { _, which ->
+                pendingSlotTarget = if (which == 0) null else slots[which - 1]
+                val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                }
+                @Suppress("DEPRECATION")
+                startActivityForResult(i, REQ_MOBILE_UPLOAD_SINGLE)
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun startMobileModelFolderImport() {
+        val i = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        @Suppress("DEPRECATION")
+        startActivityForResult(i, REQ_MOBILE_IMPORT_FOLDER)
+    }
+
+    private fun handleMobileSingleFilePicked(uri: Uri) {
+        val chosenSlot = pendingSlotTarget
+        pendingSlotTarget = null
+        val (rawName, size) = ModelStore.queryName(this, uri)
+        val low = rawName.lowercase()
+        txtMobileUploadStatus.visibility = View.VISIBLE
+        txtMobileUploadStatus.text = "Importing $rawName…"
+
+        if (chosenSlot == null) {
+            when {
+                low.endsWith(".safetensors") || low.endsWith(".ckpt") || low.endsWith(".gguf") -> {
+                    when {
+                        "openpose" in low || "control_" in low -> {
+                            thread(name = "import-cn") {
+                                try {
+                                    val dest = ModelStore.import(this, uri, "controlnet", keepOthers = true) { _, _ -> }
+                                    ui.post {
+                                        txtMobileUploadStatus.text = "✓ Imported ControlNet: ${dest.name}"
+                                        refreshDownloadButtonBadges(); refreshMobileUploadSlots(); updateUi()
+                                    }
+                                } catch (t: Throwable) {
+                                    ui.post { txtMobileUploadStatus.text = "Import failed: ${t.message}" }
+                                }
+                            }
+                            return
+                        }
+                        "lora" in low || "lcm" in low -> { importLora(uri); txtMobileUploadStatus.text = "✓ Imported LoRA: $rawName"; return }
+                        "motion" in low || "_mm" in low -> { importMotion(uri); txtMobileUploadStatus.text = "✓ Imported Motion: $rawName"; return }
+                        else -> { importModel(uri); txtMobileUploadStatus.text = "✓ Imported Base Model: $rawName"; return }
+                    }
+                }
+                low.endsWith(".pth") -> {
+                    thread(name = "import-pth") {
+                        try {
+                            val dest = ModelStore.import(this, uri, "upscaler", keepOthers = false) { _, _ -> }
+                            ui.post {
+                                txtMobileUploadStatus.text = "✓ Imported Upscaler: ${dest.name}"
+                                refreshDownloadButtonBadges(); refreshMobileUploadSlots(); updateUi()
+                            }
+                        } catch (t: Throwable) {
+                            ui.post { txtMobileUploadStatus.text = "Import failed: ${t.message}" }
+                        }
+                    }
+                    return
+                }
+                low.endsWith(".bin") || low.endsWith(".ncnn.param") || low.endsWith(".ncnn.bin") || low.endsWith(".param") -> {
+                    thread(name = "import-ncnn") {
+                        try {
+                            val dest = InpaintModelImportManager.importNcnnOrBin(this, uri)
+                            ui.post {
+                                txtMobileUploadStatus.text = "✓ Imported NCNN/Bin: ${dest.name} (${dest.length() / 1024} KB)"
+                                refreshMobileUploadSlots()
+                            }
+                        } catch (t: Throwable) {
+                            ui.post { txtMobileUploadStatus.text = "Import failed: ${t.message}" }
+                        }
+                    }
+                    return
+                }
+            }
+        }
+
+        val slot = chosenSlot ?: InpaintModelImportManager.detectOnnxSlotByName(rawName, size)
+        if (slot == null) {
+            // Ask which slot to map this .onnx into
+            val slots = InpaintModelImportManager.Slot.values().toList()
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Assign '$rawName' to slot:")
+                .setItems(slots.map { it.label }.toTypedArray()) { _, which ->
+                    pendingSlotTarget = slots[which]
+                    handleMobileSingleFilePicked(uri)
+                }
+                .setNegativeButton("Cancel") { _, _ -> txtMobileUploadStatus.text = "Cancelled" }
+                .show()
+            return
+        }
+
+        thread(name = "import-onnx-slot") {
+            try {
+                val dest = InpaintModelImportManager.importOnnxToSlot(this, uri, slot)
+                val info = InpaintModelImportManager.inspectOnnxSummary(dest)
+                ui.post {
+                    txtMobileUploadStatus.text = "✓ ${slot.label} ready (${dest.length() / 1024} KB)${if (info.isNotBlank()) " · $info" else ""}"
+                    refreshMobileUploadSlots()
+                    refreshDownloadButtonBadges()
+                    updateUi()
+                }
+            } catch (t: Throwable) {
+                ui.post { txtMobileUploadStatus.text = "ONNX import failed: ${t.message}" }
+            }
+        }
+    }
+
+    private fun handleMobileFolderImportPicked(treeUri: Uri) {
+        txtMobileUploadStatus.visibility = View.VISIBLE
+        txtMobileUploadStatus.text = "Scanning folder & importing .onnx / .bin / .ncnn / .safetensors…"
+        thread(name = "import-folder-auto") {
+            val res = InpaintModelImportManager.autoImportFolder(this, treeUri)
+            ui.post {
+                txtMobileUploadStatus.text = if (res.totalImported > 0)
+                    "✓ Imported ${res.totalImported} file(s)\n${res.summary()}"
+                else
+                    res.summary()
+                refreshMobileUploadSlots()
+                refreshDownloadButtonBadges()
+                updateUi()
+            }
+        }
+    }
+
+    private fun refreshMobileUploadSlots() {
+        if (!::containerMobileSlots.isInitialized) return
+        containerMobileSlots.removeAllViews()
+        val d = resources.displayMetrics.density
+
+        fun addRow(title: String, sub: String, active: Boolean, primaryBtnLabel: String, onPrimary: () -> Unit, onDelete: (() -> Unit)?) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
+                setBackgroundResource(if (active) R.drawable.bg_mage_chip_active else R.drawable.bg_mage_input)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (6 * d).toInt() }
+            }
+            val textCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = (6 * d).toInt()
+                }
+            }
+            textCol.addView(TextView(this).apply {
+                text = title
+                textSize = 12.5f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(Color.parseColor(if (active) "#9D174D" else "#18204E"))
+            })
+            textCol.addView(TextView(this).apply {
+                text = sub
+                textSize = 11f
+                setTextColor(Color.parseColor("#5B4B8A"))
+            })
+            row.addView(textCol)
+
+            row.addView(Button(this).apply {
+                text = primaryBtnLabel
+                isAllCaps = false
+                textSize = 11f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(Color.parseColor("#6B21A8"))
+                setBackgroundResource(R.drawable.bg_mage_btn_secondary)
+                setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (32 * d).toInt())
+                setOnClickListener { onPrimary() }
+            })
+            if (onDelete != null) {
+                row.addView(Button(this).apply {
+                    text = "🗑"
+                    textSize = 12f
+                    setTextColor(Color.parseColor("#DC2626"))
+                    setBackgroundResource(R.drawable.bg_mage_chip)
+                    layoutParams = LinearLayout.LayoutParams((34 * d).toInt(), (32 * d).toInt()).apply {
+                        marginStart = (5 * d).toInt()
+                    }
+                    setOnClickListener { onDelete() }
+                })
+            }
+            containerMobileSlots.addView(row)
+        }
+
+        val slots = InpaintModelImportManager.listSlotStatuses(this)
+        for (st in slots) {
+            val sub = if (st.exists) "✓ Ready · ${st.summary}" else st.slot.hint
+            addRow(
+                title = st.slot.label,
+                sub = sub,
+                active = st.exists,
+                primaryBtnLabel = if (st.exists) "Replace" else "Upload",
+                onPrimary = { startSingleMobileModelUploadPicker(st.slot) },
+                onDelete = if (st.exists) {
+                    {
+                        InpaintModelImportManager.deleteSlot(this, st.slot)
+                        txtMobileUploadStatus.visibility = View.VISIBLE
+                        txtMobileUploadStatus.text = "Deleted ${st.slot.label}"
+                        refreshMobileUploadSlots()
+                        refreshDownloadButtonBadges()
+                        updateUi()
+                    }
+                } else null
+            )
+        }
+
+        val ncnnFiles = InpaintModelImportManager.listLocalNcnnFiles(this)
+        if (ncnnFiles.isNotEmpty()) {
+            containerMobileSlots.addView(TextView(this).apply {
+                text = "Local .bin / .ncnn.param + .ncnn.bin (${ncnnFiles.size})"
+                textSize = 12f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(Color.parseColor("#9D174D"))
+                setPadding(0, (6 * d).toInt(), 0, (4 * d).toInt())
+            })
+            for (nf in ncnnFiles) {
+                addRow(
+                    title = nf.file.name,
+                    sub = "${nf.category} · ${nf.bytes / 1024L} KB",
+                    active = true,
+                    primaryBtnLabel = "Replace",
+                    onPrimary = { startSingleMobileModelUploadPicker(null) },
+                    onDelete = {
+                        nf.file.delete()
+                        txtMobileUploadStatus.visibility = View.VISIBLE
+                        txtMobileUploadStatus.text = "Deleted ${nf.file.name}"
+                        refreshMobileUploadSlots()
+                    }
+                )
+            }
+        }
+    }
+
 }
