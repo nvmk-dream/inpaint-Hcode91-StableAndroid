@@ -1776,9 +1776,13 @@ class MainActivity : Activity() {
     private fun readInpaintParams(): InpaintParams {
         var seed = editSeed.text.toString().toLongOrNull() ?: -1L
         if (seed < 0) seed = Random.nextLong(0, Int.MAX_VALUE.toLong())
+        val expandedDress = DressStylePhysics.expandDressStylePhysics(
+            applyBodySizeLogic(editPrompt.text.toString(), canvas.image != null),
+            editNegative.text.toString()
+        )
         return InpaintParams(
-            prompt = applyBodySizeLogic(editPrompt.text.toString(), canvas.image != null),
-            negative = editNegative.text.toString(),
+            prompt = expandedDress.prompt,
+            negative = expandedDress.negative,
             steps = (editSteps.text.toString().toIntOrNull() ?: 20).coerceIn(1, 150),
             cfg = editCfg.text.toString().toFloatOrNull() ?: 7f,
             strength = (editStrength.text.toString().toFloatOrNull() ?: 1f).coerceIn(0.01f, 1f),
@@ -2004,8 +2008,12 @@ class MainActivity : Activity() {
         if (motionFile() == null) { toast("Add a motion module first: Model → Choose motion module"); return }
         if (!loadedWithMotion) { toast("Tap Load (Model section) while on the Video tab to load the motion module"); return }
         val source = stylizeSource ?: run { toast("Tap Photo to choose a picture first"); return }
-        val prompt = editPrompt.text.toString().trim()
-        val negative = editNegative.text.toString().trim()
+        val expandedVideoDress = DressStylePhysics.expandVideoMotionDressPhysics(
+            editPrompt.text.toString().trim(),
+            editNegative.text.toString().trim()
+        )
+        val prompt = expandedVideoDress.prompt
+        val negative = expandedVideoDress.negative
         val steps = (editSteps.text.toString().toIntOrNull() ?: 20).coerceIn(1, 150)
         val cfg = editCfg.text.toString().toFloatOrNull() ?: 7f
         val strength = (editStrength.text.toString().toFloatOrNull() ?: 0.75f).coerceIn(0.05f, 1f)
@@ -2513,9 +2521,12 @@ class MainActivity : Activity() {
         val userPrompt = applyBodySizeLogic(rawUserPrompt, !textMode && source != null)
         val (txtW, txtH) = txtDims[(spinTxtSize.selectedItem as Choice).value]
         val sharpen = findViewById<CheckBox>(R.id.chkSharpen).isChecked
-        val prompt = listOf(style.tags, userPrompt).filter { it.isNotEmpty() }.joinToString(", ")
-        val negative = listOf(editNegative.text.toString().trim(), style.negative)
+        val combinedRawPrompt = listOf(style.tags, userPrompt).filter { it.isNotEmpty() }.joinToString(", ")
+        val combinedRawNegative = listOf(editNegative.text.toString().trim(), style.negative)
             .filter { it.isNotEmpty() }.joinToString(", ")
+        val expandedCreateDress = DressStylePhysics.expandDressStylePhysics(combinedRawPrompt, combinedRawNegative)
+        val prompt = expandedCreateDress.prompt
+        val negative = expandedCreateDress.negative
         val steps = (editSteps.text.toString().toIntOrNull() ?: 20).coerceIn(1, 150)
         val cfg = editCfg.text.toString().toFloatOrNull() ?: 7f
         val strength = (editStrength.text.toString().toFloatOrNull() ?: 0.6f).coerceIn(0.05f, 1f)
@@ -3107,6 +3118,16 @@ class MainActivity : Activity() {
     private data class PromptChip(val label: String, val tag: String)
 
     private fun chipCategories(): LinkedHashMap<String, List<PromptChip>> = linkedMapOf(
+        "உடை மடிப்பு" to listOf(
+            PromptChip("புடவை முட்டி வரை சொருகி", "traditional full-length saree pulled upward and tucked snugly at knee level waist with thick bunched fabric folds around waist and hips, bare calves below knees"),
+            PromptChip("நைட்டி முட்டி வரை சொருகி", "full-length cotton nighty lifted upward and tucked into waist around knee height with thick bunched wrinkled fabric folds, bare calves below knees"),
+            PromptChip("பாவாடை முட்டி வரை ஏற்றி", "long pavadai skirt hem hitched upward to knee level and gathered tightly into waist with crinkled bunched pleats, bare calves below knees"),
+            PromptChip("மடித்து கட்டிய புடவை", "cotton saree pleated and tucked firmly at waist in heavy realistic cloth folds above knees, natural drape tension"),
+            PromptChip("சாதாரண புடவை", "traditional full-length saree with crisp vertical center pleats and flowing pallu draped over shoulder"),
+            PromptChip("நைட்டி", "comfortable full-length cotton house nighty dress with natural soft fabric drape"),
+            PromptChip("நீள பாவாடை", "traditional long flowing pavadai skirt down to ankles with soft gathered waist folds"),
+            PromptChip("நாகரிகமான நேர்த்தியான புடவை", "traditional full floor-length saree draped modestly to ankles, crisp vertical center pleats, neatly pinned pallu and smooth unbroken hemline")
+        ),
         "உடல்வாகு" to listOf(
             PromptChip("பூசினாற்போல", "plump"),
             PromptChip("குள்ளமான / சிறிய உடல்வாகு", "petite"),
@@ -3256,7 +3277,8 @@ class MainActivity : Activity() {
         }
         val chunkTag = if (posTokens > 75) " (Chunk $chunkNum)" else ""
         val warnTag = if (hasNonAscii) " · ⚠ English tags சிறந்தது" else ""
-        txtSummary.text = "Tokens: $posTokens / $chunkLimit$chunkTag · மீதி (Balance): $balance$warnTag"
+        val dressGuardTag = if (DressStylePhysics.hasDressTuckCue(promptText)) " · 👗 Dress Fold Guard ON" else ""
+        txtSummary.text = "Tokens: $posTokens / $chunkLimit$chunkTag · மீதி (Balance): $balance$warnTag$dressGuardTag"
         txtSummary.setTextColor(summaryColor)
 
         prog.max = chunkLimit
@@ -3356,8 +3378,9 @@ class MainActivity : Activity() {
         rowPromptChips.addView(addBtn)
 
         val customSet = custom.map { it.tag.lowercase() }.toSet()
+        val fullPromptText = editPrompt.text.toString()
         for (item in chips.distinctBy { it.tag.lowercase() }) {
-            val isOn = activeTokens.contains(item.tag.lowercase())
+            val isOn = DressStylePhysics.isChipActive(fullPromptText, item.tag)
             val isCustom = customSet.contains(item.tag.lowercase())
             val chip = Button(this).apply {
                 text = if (isOn) "✓ ${item.label}" else "+ ${item.label}"
@@ -3392,18 +3415,7 @@ class MainActivity : Activity() {
     }
 
     private fun togglePromptTag(tag: String) {
-        val parts = editPrompt.text.toString()
-            .split(",")
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .toMutableList()
-        val idx = parts.indexOfFirst { it.equals(tag, ignoreCase = true) }
-        if (idx >= 0) {
-            parts.removeAt(idx)
-        } else {
-            parts.add(tag)
-        }
-        val updated = parts.joinToString(", ")
+        val updated = DressStylePhysics.toggleTag(editPrompt.text.toString(), tag)
         editPrompt.setText(updated)
         editPrompt.setSelection(updated.length)
     }
@@ -4524,8 +4536,12 @@ class MainActivity : Activity() {
     }
 
     private fun executeManualDetailer(target: Bitmap, fixHands: Boolean) {
-        val prompt = editPrompt.text.toString().trim()
-        val neg = editNegative.text.toString().trim()
+        val expandedDetailerDress = DressStylePhysics.expandDressStylePhysics(
+            editPrompt.text.toString().trim(),
+            editNegative.text.toString().trim()
+        )
+        val prompt = expandedDetailerDress.prompt
+        val neg = expandedDetailerDress.negative
         val steps = (editSteps.text.toString().toIntOrNull() ?: 20).coerceIn(6, 40)
         val cfg = editCfg.text.toString().toFloatOrNull() ?: 7f
         val seed = (editSeed.text.toString().toLongOrNull()?.takeIf { it >= 0 } ?: lastSeed).coerceAtLeast(1L)
