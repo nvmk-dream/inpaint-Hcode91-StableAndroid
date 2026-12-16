@@ -433,9 +433,17 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal">
 
-                        <Button android:id="@+id/btnAutoMask" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="1.1" android:text="🎯 Auto Tap" android:textColor="#7C3AED" android:textStyle="bold" />
-                        <Button android:id="@+id/btnRemoveBg" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="1.1" android:text="✂ Remove BG" android:textColor="#BE185D" android:textStyle="bold" />
-                        <Button android:id="@+id/btnMagicEraser" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="1.2" android:text="🪄 Magic Eraser" android:textColor="#BE185D" android:textStyle="bold" />
+                        <Button android:id="@+id/btnAutoMask" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="1" android:text="🎯 Auto Tap" android:textColor="#7C3AED" android:textStyle="bold" />
+                        <Button android:id="@+id/btnRemoveBg" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="1" android:text="✂ Remove BG" android:textColor="#BE185D" android:textStyle="bold" />
+                        <Button android:id="@+id/btnLamaErase" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="1.1" android:text="⚡ LaMa Erase" android:textColor="#0F766E" android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <Button android:id="@+id/btnMagicEraser" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="1.2" android:text="🪄 SD Eraser" android:textColor="#BE185D" android:textStyle="bold" />
                         <Button android:id="@+id/btnPoseMode" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="0.9" android:text="🕺 Pose" android:textColor="#9333EA" android:textStyle="bold" />
                         <Button android:id="@+id/btnPosePreset" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="0.9" android:text="Pose ▾" android:textColor="#5B4B8A" />
                     </LinearLayout>
@@ -1616,6 +1624,21 @@
                         android:text="⬇ Get Remove BG · BiRefNet Lite (109 MB)"
                         android:textAllCaps="false"
                         android:textColor="#BE185D"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/txtLama"
+                        style="@style/InpaintLabel"
+                        android:text="LaMa Magic Eraser (Instant ONNX): not downloaded (198 MB)" />
+                    <Button
+                        android:id="@+id/btnDlLama"
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_mage_btn_secondary"
+                        android:text="⬇ Get LaMa Magic Eraser · Instant ONNX (198 MB)"
+                        android:textAllCaps="false"
+                        android:textColor="#0F766E"
                         android:textSize="12sp" />
 
                     <TextView

@@ -122,6 +122,7 @@ class MainActivity : Activity() {
     private lateinit var btnBrush: Button
     private lateinit var btnAutoMask: Button
     private lateinit var btnRemoveBg: Button
+    private lateinit var btnLamaErase: Button
     private lateinit var btnMagicEraser: Button
     private lateinit var btnPoseMode: Button
     private lateinit var btnPosePreset: Button
@@ -342,6 +343,7 @@ class MainActivity : Activity() {
         btnBrush = findViewById(R.id.btnBrush)
         btnAutoMask = findViewById(R.id.btnAutoMask)
         btnRemoveBg = findViewById(R.id.btnRemoveBg)
+        btnLamaErase = findViewById(R.id.btnLamaErase)
         btnMagicEraser = findViewById(R.id.btnMagicEraser)
         btnPoseMode = findViewById(R.id.btnPoseMode)
         btnPosePreset = findViewById(R.id.btnPosePreset)
@@ -671,6 +673,7 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.btnDlDelib).setOnClickListener { if (!busy) onCheckpointDownloadOrSelect(ModelDownloader.checkpoints.first { it.id == "delib6" }) }
         findViewById<Button>(R.id.btnDlSam).setOnClickListener { if (!busy) confirmDownloadSam() }
         findViewById<Button>(R.id.btnDlRmbg).setOnClickListener { if (!busy) confirmDownloadSpec(ModelDownloader.birefnetLite) }
+        findViewById<Button>(R.id.btnDlLama).setOnClickListener { if (!busy) confirmDownloadSpec(ModelDownloader.lamaInpaint) }
         findViewById<Button>(R.id.btnDlDetailer).setOnClickListener { if (!busy) confirmDownloadDetailer() }
         findViewById<Button>(R.id.btnDlUpscaler).setOnClickListener { if (!busy) confirmDownloadSpec(ModelDownloader.esrganX2) }
         findViewById<Button>(R.id.btnDlOpenPose).setOnClickListener { if (!busy) confirmDownloadSpec(ModelDownloader.openposeControlNet) }
@@ -685,6 +688,7 @@ class MainActivity : Activity() {
         }
         btnAutoMask.setOnClickListener { if (!busy && !restoringBlocks()) toggleAutoTapMask() }
         btnRemoveBg.setOnClickListener { if (!busy && !restoringBlocks()) startRemoveBackground() }
+        btnLamaErase.setOnClickListener { if (!busy && !restoringBlocks()) startLamaErase() }
         btnMagicEraser.setOnClickListener {
             if (busy || restoringBlocks()) return@setOnClickListener
             if (!canvas.hasMask()) {
@@ -2906,10 +2910,11 @@ class MainActivity : Activity() {
         val dlBtns = listOf(
             R.id.btnDlAbsReal, R.id.btnDlRv6, R.id.btnDlRv51, R.id.btnDlDelib,
             R.id.btnDlLora, R.id.btnDlMotion, R.id.btnDlDescribe, R.id.btnDlTurnip,
-            R.id.btnDlSam, R.id.btnDlRmbg, R.id.btnDlDetailer, R.id.btnDlUpscaler, R.id.btnDlOpenPose
+            R.id.btnDlSam, R.id.btnDlRmbg, R.id.btnDlLama, R.id.btnDlDetailer, R.id.btnDlUpscaler, R.id.btnDlOpenPose
         )
         btnAutoMask.isEnabled = !busy && hasSrc
         btnRemoveBg.isEnabled = !busy && (hasSrc || currentResult() != null)
+        btnLamaErase.isEnabled = !busy && (hasSrc || !LaMaEraserEngine.isInstalled(this))
         btnMagicEraser.isEnabled = !busy && (hasSrc || currentResult() != null)
         btnPoseMode.isEnabled = !busy && hasSrc
         btnPosePreset.isEnabled = !busy && hasSrc
@@ -3850,6 +3855,22 @@ class MainActivity : Activity() {
             setBackgroundResource(if (rmbgOk) R.drawable.bg_mage_chip_active else R.drawable.bg_mage_btn_secondary)
         }
 
+        val lamaOk = ModelDownloader.isDownloaded(this, ModelDownloader.lamaInpaint)
+        val lamaPart = ModelDownloader.partBytes(this, ModelDownloader.lamaInpaint)
+        findViewById<TextView>(R.id.txtLama).text = when {
+            lamaOk -> "✓ LaMa Magic Eraser (ONNX): Ready (1-3s no-prompt erase)"
+            lamaPart > 512 * 1024 -> "LaMa Magic Eraser (ONNX): ${lamaPart / (1024 * 1024)} MB / 198 MB saved"
+            else -> "LaMa Magic Eraser (ONNX): not downloaded (198 MB)"
+        }
+        findViewById<Button>(R.id.btnDlLama).apply {
+            text = when {
+                lamaOk -> "✓ Downloaded: LaMa Magic Eraser (198 MB · Ready)"
+                lamaPart > 512 * 1024 -> "⏯ Resume: LaMa Magic Eraser (${lamaPart / (1024 * 1024)} MB / 198 MB)"
+                else -> "⬇ Get LaMa Magic Eraser · Instant ONNX (198 MB)"
+            }
+            setBackgroundResource(if (lamaOk) R.drawable.bg_mage_chip_active else R.drawable.bg_mage_btn_secondary)
+        }
+
         val detOk = ModelDownloader.detailerInstalled(this)
         findViewById<TextView>(R.id.txtDetailer).text = if (detOk) "✓ Face & Hand Detector (YuNet + YOLOv8n): Ready" else "Face & Hand Auto-Fix (ADetailer): Face fallback ready · Get full 12 MB"
         findViewById<Button>(R.id.btnDlDetailer).apply {
@@ -4462,6 +4483,58 @@ class MainActivity : Activity() {
                     setBusy(false, "Remove BG error: ${t.message}")
                     appendLog("Remove BG error: ${t.message}")
                     toast("Remove BG failed: ${t.message}")
+                }
+            }
+        }
+    }
+
+    private fun startLamaErase() {
+        if (!LaMaEraserEngine.isInstalled(this)) {
+            confirmDownloadSpec(ModelDownloader.lamaInpaint)
+            return
+        }
+        val image = canvas.image ?: run {
+            toast("Upload a Source Image first")
+            return
+        }
+        if (!canvas.hasMask()) {
+            toast("Paint over the object you want to erase first")
+            return
+        }
+        val mask = canvas.mask ?: return
+        canvas.showResult = false
+        val maskCopy = mask.copy(Bitmap.Config.ALPHA_8, false)
+        val threads = editThreads.text.toString().toIntOrNull()?.coerceIn(1, 6) ?: 4
+        val blend = chkBlend.isChecked
+        val colorMatch = findViewById<CheckBox>(R.id.chkColorMatch).isChecked
+        val feather = 0.004f + 0.196f * (findViewById<SeekBar>(R.id.seekFeather).progress / 100f)
+
+        autoSaved = false
+        setBusy(true, "⚡ LaMa erasing object…")
+        val started = System.currentTimeMillis()
+        thread(name = "lama-erase") {
+            try {
+                val out = LaMaEraserEngine.erase(
+                    this, image, maskCopy, threads, feather, blend, colorMatch
+                ) { st -> ui.post { txtStatus.text = st } }
+                val secs = (System.currentTimeMillis() - started) / 1000.0
+                ui.post {
+                    maskCopy.recycle()
+                    results += out
+                    resultSeeds += lastSeed
+                    recordRecentInpaint(out, lastSeed, "LaMa Erase", "")
+                    autoSaveIfHidden(listOf(out))
+                    showResultAt(results.lastIndex)
+                    scrollToOutputPreview()
+                    setBusy(false, "⚡ LaMa Erase done in ${"%.1f".format(secs)}s")
+                    toast("⚡ Erased in ${"%.1f".format(secs)}s!")
+                }
+            } catch (t: Throwable) {
+                ui.post {
+                    maskCopy.recycle()
+                    setBusy(false, "LaMa Erase error: ${t.message}")
+                    appendLog("LaMa Erase error: ${t.message}")
+                    toast("LaMa Erase failed: ${t.message}")
                 }
             }
         }

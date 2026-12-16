@@ -124,6 +124,17 @@ object ModelDownloader {
         isSafetensors = false,
     )
 
+    val lamaInpaint = Spec(
+        id = "lama_inpaint",
+        title = "LaMa Magic Eraser (ONNX)",
+        subtitle = "Instant 1-3s no-prompt object removal · 198 MB",
+        fileName = "lama_fp32.onnx",
+        repoPath = "Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx",
+        approxBytes = 208_044_816L,
+        folder = "lama",
+        isSafetensors = false,
+    )
+
     val samFiles = listOf(
         Spec(
             id = "sam_vision",
