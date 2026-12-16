@@ -338,9 +338,9 @@ object GirlsCloudBridge {
         }
     }
 
-    // ---------------- Pastel Styled Popup UI Helpers ----------------
+    // ---------------- Dream Diffusion Crystal Glass Popup UI Helpers ----------------
 
-    private fun makePastelCard(ctx: Context, bgHex: String = "#FFFFFF", strokeHex: String = "#FBCFE8", radiusDp: Float = 16f): GradientDrawable {
+    private fun makePastelCard(ctx: Context, bgHex: String = "#F2FFFFFF", strokeHex: String = "#CCBEE9F4", radiusDp: Float = 16f): GradientDrawable {
         val d = ctx.resources.displayMetrics.density
         return GradientDrawable().apply {
             setColor(Color.parseColor(bgHex))
@@ -353,7 +353,7 @@ object GirlsCloudBridge {
         val d = ctx.resources.displayMetrics.density
         return GradientDrawable(
             GradientDrawable.Orientation.LEFT_RIGHT,
-            intArrayOf(Color.parseColor("#E91E8C"), Color.parseColor("#C026D3"), Color.parseColor("#9333EA"))
+            intArrayOf(Color.parseColor("#5B5CF6"), Color.parseColor("#4B6EF5"), Color.parseColor("#0891B2"))
         ).apply {
             cornerRadius = radiusDp * d
         }
@@ -365,8 +365,8 @@ object GirlsCloudBridge {
             orientation = LinearLayout.VERTICAL
             background = makePastelCard(
                 ctx,
-                bgHex = if (highlight) "#FCE7F3" else "#FAF5FF",
-                strokeHex = if (highlight) "#E91E8C" else "#E9D5FF",
+                bgHex = if (highlight) "#E8ECFF" else "#F2FFFFFF",
+                strokeHex = if (highlight) "#4B56E8" else "#B3DCEEF5",
                 radiusDp = 14f
             )
             setPadding((14 * d).toInt(), (11 * d).toInt(), (14 * d).toInt(), (11 * d).toInt())
@@ -379,13 +379,13 @@ object GirlsCloudBridge {
                 text = title
                 textSize = 14f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor(if (highlight) "#9D174D" else "#18204E"))
+                setTextColor(Color.parseColor(if (highlight) "#4B56E8" else "#0E1B2B"))
             })
             if (!subtitle.isNullOrBlank()) {
                 addView(TextView(ctx).apply {
                     text = subtitle
                     textSize = 11.5f
-                    setTextColor(Color.parseColor("#5B4B8A"))
+                    setTextColor(Color.parseColor("#33475B"))
                 })
             }
         }
@@ -405,7 +405,7 @@ object GirlsCloudBridge {
         val dlg = AlertDialog.Builder(ctx).create()
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#FDF2F8"))
+            setBackgroundColor(Color.parseColor("#EBF7FC"))
             setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (14 * d).toInt())
         }
 
@@ -417,8 +417,8 @@ object GirlsCloudBridge {
             text = "◀ Back"
             isAllCaps = false
             textSize = 12f
-            setTextColor(Color.parseColor("#6B21A8"))
-            background = makePastelCard(ctx, "#F3E8FF", "#E9D5FF", 12f)
+            setTextColor(Color.parseColor("#4B56E8"))
+            background = makePastelCard(ctx, "#F2FFFFFF", "#B3DCEEF5", 12f)
             visibility = View.GONE
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (34 * d).toInt()).apply {
                 marginEnd = (8 * d).toInt()
@@ -428,14 +428,14 @@ object GirlsCloudBridge {
             text = "☁ Girls Cloud · Select Character"
             textSize = 15.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#18204E"))
+            setTextColor(Color.parseColor("#0E1B2B"))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         val btnClose = Button(ctx).apply {
             text = "✕"
             textSize = 13f
-            setTextColor(Color.parseColor("#BE185D"))
-            background = makePastelCard(ctx, "#FCE7F3", "#FBCFE8", 12f)
+            setTextColor(Color.parseColor("#0E1B2B"))
+            background = makePastelCard(ctx, "#F2FFFFFF", "#B3DCEEF5", 12f)
             layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (34 * d).toInt())
             setOnClickListener { dlg.dismiss() }
         }
@@ -495,7 +495,7 @@ object GirlsCloudBridge {
                                 textSize = 13.5f
                                 gravity = Gravity.CENTER
                                 setPadding(0, (40 * d).toInt(), 0, (40 * d).toInt())
-                                setTextColor(Color.parseColor("#5B4B8A"))
+                                setTextColor(Color.parseColor("#33475B"))
                             })
                             return@post
                         }
@@ -504,7 +504,7 @@ object GirlsCloudBridge {
                         for (p in photos) {
                             val iv = ImageView(ctx).apply {
                                 scaleType = ImageView.ScaleType.CENTER_CROP
-                                background = makePastelCard(ctx, "#FAF5FF", "#E9D5FF", 10f)
+                                background = makePastelCard(ctx, "#F2FFFFFF", "#B3DCEEF5", 10f)
                                 clipToOutline = true
                                 layoutParams = GridLayout.LayoutParams().apply {
                                     width = cellPx
@@ -614,7 +614,7 @@ object GirlsCloudBridge {
         val dlg = AlertDialog.Builder(ctx).create()
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#FDF2F8"))
+            setBackgroundColor(Color.parseColor("#EBF7FC"))
             setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (14 * d).toInt())
         }
 
@@ -622,12 +622,12 @@ object GirlsCloudBridge {
             text = "☁ Save to Girls Cloud"
             textSize = 16f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#18204E"))
+            setTextColor(Color.parseColor("#0E1B2B"))
         }
         val txtStep = TextView(ctx).apply {
             text = "1. Character folder Select (Common included)"
             textSize = 12.5f
-            setTextColor(Color.parseColor("#5B4B8A"))
+            setTextColor(Color.parseColor("#33475B"))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = (4 * d).toInt()
             }
@@ -664,8 +664,8 @@ object GirlsCloudBridge {
             text = "◀ Back"
             isAllCaps = false
             visibility = View.GONE
-            setTextColor(Color.parseColor("#6B21A8"))
-            background = makePastelCard(ctx, "#F3E8FF", "#E9D5FF", 12f)
+            setTextColor(Color.parseColor("#4B56E8"))
+            background = makePastelCard(ctx, "#F2FFFFFF", "#B3DCEEF5", 12f)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (40 * d).toInt()).apply {
                 marginEnd = (8 * d).toInt()
             }
@@ -673,8 +673,8 @@ object GirlsCloudBridge {
         val btnCancel = Button(ctx).apply {
             text = "Cancel"
             isAllCaps = false
-            setTextColor(Color.parseColor("#5B4B8A"))
-            background = makePastelCard(ctx, "#FFFFFF", "#FBCFE8", 12f)
+            setTextColor(Color.parseColor("#33475B"))
+            background = makePastelCard(ctx, "#F2FFFFFF", "#B3DCEEF5", 12f)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (40 * d).toInt()).apply {
                 marginEnd = (8 * d).toInt()
             }
@@ -742,8 +742,8 @@ object GirlsCloudBridge {
                             val child = listBody.getChildAt(i)
                             child.background = makePastelCard(
                                 ctx,
-                                if (i == stylesCache.indexOf(st)) "#FCE7F3" else "#FAF5FF",
-                                if (i == stylesCache.indexOf(st)) "#E91E8C" else "#E9D5FF",
+                                if (i == stylesCache.indexOf(st)) "#E8ECFF" else "#F2FFFFFF",
+                                if (i == stylesCache.indexOf(st)) "#4B56E8" else "#B3DCEEF5",
                                 14f
                             )
                         }
@@ -826,19 +826,19 @@ object GirlsCloudBridge {
         val dlg = AlertDialog.Builder(ctx).create()
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#FDF2F8"))
+            setBackgroundColor(Color.parseColor("#EBF7FC"))
             setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (14 * d).toInt())
         }
         root.addView(TextView(ctx).apply {
             text = "📱 Save to Mobile Gallery"
             textSize = 16f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#18204E"))
+            setTextColor(Color.parseColor("#0E1B2B"))
         })
         root.addView(TextView(ctx).apply {
             text = "Mobile Custom Folder Select செய்து Save செய்யுங்கள்:"
             textSize = 12.5f
-            setTextColor(Color.parseColor("#5B4B8A"))
+            setTextColor(Color.parseColor("#33475B"))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = (4 * d).toInt()
                 bottomMargin = (10 * d).toInt()
@@ -863,8 +863,8 @@ object GirlsCloudBridge {
             text = "📂 Mobile Custom Folder Select…"
             isAllCaps = false
             textSize = 12.5f
-            setTextColor(Color.parseColor("#6B21A8"))
-            background = makePastelCard(ctx, "#F3E8FF", "#E9D5FF", 12f)
+            setTextColor(Color.parseColor("#4B56E8"))
+            background = makePastelCard(ctx, "#F2FFFFFF", "#B3DCEEF5", 12f)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (40 * d).toInt()).apply {
                 bottomMargin = (12 * d).toInt()
             }
@@ -875,8 +875,8 @@ object GirlsCloudBridge {
         }
 
         fun refreshHighlight() {
-            optDefault.background = makePastelCard(ctx, if (!useCustom) "#FCE7F3" else "#FAF5FF", if (!useCustom) "#E91E8C" else "#E9D5FF", 14f)
-            optCustom.background = makePastelCard(ctx, if (useCustom) "#FCE7F3" else "#FAF5FF", if (useCustom) "#E91E8C" else "#E9D5FF", 14f)
+            optDefault.background = makePastelCard(ctx, if (!useCustom) "#E8ECFF" else "#F2FFFFFF", if (!useCustom) "#4B56E8" else "#B3DCEEF5", 14f)
+            optCustom.background = makePastelCard(ctx, if (useCustom) "#E8ECFF" else "#F2FFFFFF", if (useCustom) "#4B56E8" else "#B3DCEEF5", 14f)
         }
         optDefault.setOnClickListener { useCustom = false; refreshHighlight() }
         optCustom.setOnClickListener {
@@ -900,8 +900,8 @@ object GirlsCloudBridge {
         val btnCancel = Button(ctx).apply {
             text = "Cancel"
             isAllCaps = false
-            setTextColor(Color.parseColor("#5B4B8A"))
-            background = makePastelCard(ctx, "#FFFFFF", "#FBCFE8", 12f)
+            setTextColor(Color.parseColor("#33475B"))
+            background = makePastelCard(ctx, "#F2FFFFFF", "#B3DCEEF5", 12f)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (42 * d).toInt()).apply {
                 marginEnd = (8 * d).toInt()
             }

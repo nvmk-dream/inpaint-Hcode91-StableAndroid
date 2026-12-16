@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.InpaintSD" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:colorAccent">#E91E8C</item>
-        <item name="android:colorPrimary">#E91E8C</item>
-        <item name="android:colorPrimaryDark">#BE185D</item>
-        <item name="android:windowBackground">#FDF2F8</item>
-        <item name="android:statusBarColor">#FCE7F3</item>
-        <item name="android:navigationBarColor">#FAF5FF</item>
+        <item name="android:colorAccent">#4B56E8</item>
+        <item name="android:colorPrimary">#4B56E8</item>
+        <item name="android:colorPrimaryDark">#0891B2</item>
+        <item name="android:windowBackground">#E9F5FA</item>
+        <item name="android:statusBarColor">#EBF7FC</item>
+        <item name="android:navigationBarColor">#EBF7FC</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:textColorPrimary">#18204E</item>
-        <item name="android:textColorSecondary">#5B4B8A</item>
+        <item name="android:textColorPrimary">#0E1B2B</item>
+        <item name="android:textColorSecondary">#33475B</item>
     </style>
 </resources>

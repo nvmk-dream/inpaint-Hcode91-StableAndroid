@@ -272,7 +272,8 @@ class MainActivity : Activity() {
     private var activeEngine = "sdcpp"
     private var selectedNpuModelId = "rv_hyper_npu"
     private var turboTier = 0 // 0=Off, 1=Ultra(384px·5st), 2=Crisp(512px·6st)
-    private var expandedFeatureCard = 0 // 0..4, -1=none
+    private var expandedFeatureCard = 0 // 0..4, -1=none (kept for pref compat)
+    private val featureCardsExpanded = booleanArrayOf(true, true, true, true, true)
     @Volatile private var detectedVulkanName: String = ""
     @Volatile private var downloadingNpu = false
     private var turboEnabled = false
@@ -667,7 +668,6 @@ class MainActivity : Activity() {
             canvas.tapSegmentMode = false
             canvas.poseMode = false
             canvas.erasing = !canvas.erasing
-            btnBrush.text = if (canvas.erasing) "Eraser" else "Brush"
             updateUi()
         }
         findViewById<Button>(R.id.btnUndo).setOnClickListener { canvas.undo() }
@@ -941,6 +941,7 @@ class MainActivity : Activity() {
         activeEngine = prefs.getString("activeEngine", "sdcpp") ?: "sdcpp"
         selectedNpuModelId = prefs.getString("selectedNpuModelId", "rv_hyper_npu") ?: "rv_hyper_npu"
         expandedFeatureCard = prefs.getInt("expandedFeatureCard", 0)
+        featureCardsExpanded.fill(true)
         editNpuSteps.setText(prefs.getString("npuSteps", "10"))
         editNpuCfg.setText(prefs.getString("npuCfg", "2.0"))
         editNpuDenoise.setText(prefs.getString("npuDenoise", "0.85"))
@@ -2366,7 +2367,7 @@ class MainActivity : Activity() {
     }
 
     private fun restoreStarted() {
-        btnBrush.text = "Brush"
+        btnBrush.text = if (canvas.erasing) "Eraser ✓" else "Eraser"
         appendLog("Restore: started (${canvas.image?.width}×${canvas.image?.height})")
         txtStatus.text = "Paint where the original should come back. Two fingers to zoom. Tap Done restoring when finished."
         updateUi()
@@ -2375,7 +2376,7 @@ class MainActivity : Activity() {
     private fun finishRestore() {
         val out = canvas.finishRestore()
         restoreOrigTemp?.recycle(); restoreOrigTemp = null
-        btnBrush.text = "Brush"
+        btnBrush.text = if (canvas.erasing) "Eraser ✓" else "Eraser"
         if (out == null) {
             txtStatus.text = "Nothing was restored (no painted area was found)"
             appendLog("Restore: finished with nothing painted")
@@ -3047,11 +3048,14 @@ class MainActivity : Activity() {
         btnMagicEraser.isEnabled = !busy && (hasSrc || currentResult() != null)
         btnPoseMode.isEnabled = !busy && hasSrc
         btnPosePreset.isEnabled = !busy && hasSrc
+        btnBrush.text = if (canvas.erasing) "Eraser ✓" else "Eraser"
+        btnBrush.setTextColor(if (canvas.erasing) 0xFFFFFFFF.toInt() else 0xFF0E1B2B.toInt())
+        btnBrush.setBackgroundResource(if (canvas.erasing) R.drawable.bg_mage_pill_active else 0)
         btnAutoMask.text = if (canvas.tapSegmentMode) "🎯 Tap: ON" else "🎯 Auto Tap"
-        btnAutoMask.setTextColor(if (canvas.tapSegmentMode) 0xFFFFFFFF.toInt() else 0xFF7C3AED.toInt())
+        btnAutoMask.setTextColor(if (canvas.tapSegmentMode) 0xFFFFFFFF.toInt() else 0xFF4B56E8.toInt())
         btnAutoMask.setBackgroundResource(if (canvas.tapSegmentMode) R.drawable.bg_mage_pill_active else 0)
         btnPoseMode.text = if (canvas.poseMode) "🕺 Drag: ON" else "🕺 Pose"
-        btnPoseMode.setTextColor(if (canvas.poseMode) 0xFFFFFFFF.toInt() else 0xFF9333EA.toInt())
+        btnPoseMode.setTextColor(if (canvas.poseMode) 0xFFFFFFFF.toInt() else 0xFF0891B2.toInt())
         btnPoseMode.setBackgroundResource(if (canvas.poseMode) R.drawable.bg_mage_pill_active else 0)
         btnFixDetail.isEnabled = !busy && loaded && (currentResult() != null || canvas.image != null)
         btnUpscale.isEnabled = !busy && (currentResult() != null || canvas.image != null)
@@ -3063,7 +3067,7 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.btnRestore).apply {
             visibility = if (mode == 0 || mode == 1) View.VISIBLE else View.GONE
             isEnabled = !busy
-            text = if (canvas.restoring) "Done restoring" else "Restore original (paint it back)"
+            text = if (canvas.restoring) "Done restoring" else "Restore Original"
         }
         findViewById<TextView>(R.id.txtDescribe).text = Describer.missing(this).let { m ->
             val have = 4 - m.size
@@ -3245,7 +3249,7 @@ class MainActivity : Activity() {
 
     private fun styleModeTab(btn: Button, active: Boolean) {
         btn.setBackgroundResource(if (active) R.drawable.bg_mage_pill_active else R.drawable.bg_mage_pill_inactive)
-        btn.setTextColor(if (active) Color.parseColor("#FFFFFF") else Color.parseColor("#5B4B8A"))
+        btn.setTextColor(if (active) Color.parseColor("#FFFFFF") else Color.parseColor("#33475B"))
     }
 
     private fun updateDenoiseButtons() {
@@ -3260,7 +3264,7 @@ class MainActivity : Activity() {
             val b = findViewById<Button>(id)
             val active = cur != null && kotlin.math.abs(cur - target) < 0.03f
             b.setBackgroundResource(if (active) R.drawable.bg_mage_chip_active else R.drawable.bg_mage_chip)
-            b.setTextColor(if (active) Color.parseColor("#E91E8C") else Color.parseColor("#18204E"))
+            b.setTextColor(if (active) Color.parseColor("#4B56E8") else Color.parseColor("#0E1B2B"))
         }
     }
 
@@ -3419,10 +3423,10 @@ class MainActivity : Activity() {
         val balance = chunkLimit - posTokens
 
         val summaryColor = when {
-            hasNonAscii -> Color.parseColor("#BE185D")
-            posTokens > 75 -> Color.parseColor("#E91E8C")
-            posTokens >= 60 -> Color.parseColor("#9333EA")
-            else -> Color.parseColor("#7C3AED")
+            hasNonAscii -> Color.parseColor("#D97706")
+            posTokens > 75 -> Color.parseColor("#0891B2")
+            posTokens >= 60 -> Color.parseColor("#4B56E8")
+            else -> Color.parseColor("#33475B")
         }
         val chunkTag = if (posTokens > 75) " (Chunk $chunkNum)" else ""
         val warnTag = if (hasNonAscii) " · ⚠ English tags சிறந்தது" else ""
@@ -3450,7 +3454,7 @@ class MainActivity : Activity() {
                     textSize = 10.5f
                     setPadding((7 * d).toInt(), (3 * d).toInt(), (7 * d).toInt(), (3 * d).toInt())
                     setBackgroundResource(if (inChunk1) R.drawable.bg_mage_chip else R.drawable.bg_mage_chip_active)
-                    setTextColor(if (inChunk1) Color.parseColor("#7C3AED") else Color.parseColor("#BE185D"))
+                    setTextColor(if (inChunk1) Color.parseColor("#33475B") else Color.parseColor("#4B56E8"))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -3462,7 +3466,7 @@ class MainActivity : Activity() {
                 rowPills.addView(TextView(this).apply {
                     text = "Prompt box காலியாக உள்ளது — மேலே தமிழ் chips-ஐத் தட்டவும்"
                     textSize = 10.5f
-                    setTextColor(Color.parseColor("#5B4B8A"))
+                    setTextColor(Color.parseColor("#476074"))
                 })
             }
         }
@@ -3480,7 +3484,7 @@ class MainActivity : Activity() {
                 textSize = 11f
                 setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
                 setBackgroundResource(if (active) R.drawable.bg_mage_pill_active else R.drawable.bg_mage_pill_inactive)
-                setTextColor(if (active) Color.parseColor("#FFFFFF") else Color.parseColor("#5B4B8A"))
+                setTextColor(if (active) Color.parseColor("#FFFFFF") else Color.parseColor("#33475B"))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     (30 * d).toInt()
@@ -3517,7 +3521,7 @@ class MainActivity : Activity() {
             textSize = 12f
             setPadding((12 * d).toInt(), 0, (12 * d).toInt(), 0)
             setBackgroundResource(R.drawable.bg_mage_chip_active)
-            setTextColor(Color.parseColor("#E91E8C"))
+            setTextColor(Color.parseColor("#4B56E8"))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 (34 * d).toInt()
@@ -3537,7 +3541,7 @@ class MainActivity : Activity() {
                 textSize = 12f
                 setPadding((12 * d).toInt(), 0, (12 * d).toInt(), 0)
                 setBackgroundResource(if (isOn) R.drawable.bg_mage_chip_active else R.drawable.bg_mage_chip)
-                setTextColor(if (isOn) Color.parseColor("#E91E8C") else Color.parseColor("#5B4B8A"))
+                setTextColor(if (isOn) Color.parseColor("#4B56E8") else Color.parseColor("#33475B"))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     (34 * d).toInt()
@@ -3600,6 +3604,7 @@ class MainActivity : Activity() {
         if (show) {
             refreshMobileUploadSlots()
             applyFeatureCardExpansion()
+            selectSettingsTab(0)
             refreshHardwareStatusUi()
         }
         if (!show) savePrefs()
@@ -3792,7 +3797,7 @@ class MainActivity : Activity() {
             val lbl = TextView(this).apply {
                 text = "#${idx + 1} · ${item.modeName}"
                 textSize = 10.5f
-                setTextColor(Color.parseColor("#18204E"))
+                setTextColor(Color.parseColor("#0E1B2B"))
                 maxLines = 1
                 setPadding(0, (4 * d).toInt(), 0, 0)
             }
@@ -3847,7 +3852,7 @@ class MainActivity : Activity() {
 
         val dlg = Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val root = FrameLayout(this).apply {
-            setBackgroundColor(Color.parseColor("#FDF2F8"))
+            setBackgroundColor(Color.parseColor("#EBF7FC"))
         }
         val zoomView = ZoomImageView(this).apply {
             bitmap = res
@@ -3862,19 +3867,19 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding((12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
-            setBackgroundColor(Color.parseColor("#F2FCE7F3"))
+            setBackgroundColor(Color.parseColor("#EBF7FC"))
         }
         val hint = TextView(this).apply {
             text = "Pinch to zoom · Double-tap"
             textSize = 12f
-            setTextColor(Color.parseColor("#5B4B8A"))
+            setTextColor(Color.parseColor("#33475B"))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         val btnClose = Button(this).apply {
             text = "✕ Close"
             isAllCaps = false
             textSize = 12f
-            setTextColor(Color.parseColor("#18204E"))
+            setTextColor(Color.parseColor("#0E1B2B"))
             setBackgroundResource(R.drawable.bg_mage_btn_secondary)
             setOnClickListener { dlg.dismiss() }
         }
@@ -3895,7 +3900,7 @@ class MainActivity : Activity() {
             text = "Before / After"
             isAllCaps = false
             textSize = 13f
-            setTextColor(Color.parseColor("#18204E"))
+            setTextColor(Color.parseColor("#0E1B2B"))
             setBackgroundResource(R.drawable.bg_mage_btn_secondary)
             layoutParams = LinearLayout.LayoutParams(0, (44 * d).toInt(), 1f).apply { marginEnd = (8 * d).toInt() }
             setOnClickListener {
@@ -3966,7 +3971,7 @@ class MainActivity : Activity() {
                     else -> R.drawable.bg_mage_btn_secondary
                 }
             )
-            btn.setTextColor(if (!downloaded && primaryDefault) 0xFFFFFFFF.toInt() else if (downloaded) 0xFF9D174D.toInt() else 0xFF18204E.toInt())
+            btn.setTextColor(if (!downloaded && primaryDefault) 0xFFFFFFFF.toInt() else if (downloaded) 0xFF4B56E8.toInt() else 0xFF0E1B2B.toInt())
         }
 
         styleCheckpointBtn(R.id.btnDlAbsReal, ModelDownloader.checkpoints.first { it.id == "absreal181" }, "AbsoluteReality v1.8.1 Inpaint", "3.97 GB", true)
@@ -4126,8 +4131,8 @@ class MainActivity : Activity() {
                 setTextColor(
                     when {
                         !installed && spec.id == "rv_hyper_npu" -> 0xFFFFFFFF.toInt()
-                        installed && isSel -> 0xFF9D174D.toInt()
-                        else -> 0xFF18204E.toInt()
+                        installed && isSel -> 0xFF4B56E8.toInt()
+                        else -> 0xFF0E1B2B.toInt()
                     }
                 )
             }
@@ -4135,7 +4140,7 @@ class MainActivity : Activity() {
         val npuSelInstalled = LocalDreamNpuEngine.isInstalled(this, selNpuSpec)
         btnUseNpuEngine.text = if (activeEngine == "npu") "✓ NPU Engine Active" else "⚡ Activate NPU"
         btnUseNpuEngine.setBackgroundResource(if (activeEngine == "npu") R.drawable.bg_mage_chip_active else R.drawable.bg_mage_btn_primary)
-        btnUseNpuEngine.setTextColor(if (activeEngine == "npu") 0xFF9D174D.toInt() else 0xFFFFFFFF.toInt())
+        btnUseNpuEngine.setTextColor(if (activeEngine == "npu") 0xFF4B56E8.toInt() else 0xFFFFFFFF.toInt())
         btnNpuWarmup.isEnabled = !busy && npuSelInstalled
         btnNpuDelete.isEnabled = !busy && npuSelInstalled
         val npuLogs = LocalDreamNpuEngine.recentLog()
@@ -4161,7 +4166,10 @@ class MainActivity : Activity() {
             ?: LocalDreamNpuEngine.catalog().first()
 
     private fun toggleFeatureCard(index: Int) {
-        expandedFeatureCard = if (expandedFeatureCard == index) -1 else index
+        if (index in featureCardsExpanded.indices) {
+            featureCardsExpanded[index] = !featureCardsExpanded[index]
+            expandedFeatureCard = index
+        }
         applyFeatureCardExpansion()
         savePrefs()
     }
@@ -4175,7 +4183,7 @@ class MainActivity : Activity() {
             R.id.bodyFeatAddons to R.id.arrowFeatAddons,
         )
         bodies.forEachIndexed { i, (bodyId, arrowId) ->
-            val open = expandedFeatureCard == i
+            val open = featureCardsExpanded.getOrElse(i) { true }
             findViewById<View>(bodyId).visibility = if (open) View.VISIBLE else View.GONE
             findViewById<TextView>(arrowId).text = if (open) "▾" else "▸"
         }
@@ -4269,20 +4277,20 @@ class MainActivity : Activity() {
 
         val isNpu = activeEngine == "npu"
         btnEngineSdcpp.setBackgroundResource(if (!isNpu) R.drawable.bg_mage_pill_active else R.drawable.bg_mage_pill_inactive)
-        btnEngineSdcpp.setTextColor(if (!isNpu) 0xFFFFFFFF.toInt() else 0xFF5B4B8A.toInt())
+        btnEngineSdcpp.setTextColor(if (!isNpu) 0xFFFFFFFF.toInt() else 0xFF33475B.toInt())
         btnEngineNpu.setBackgroundResource(if (isNpu) R.drawable.bg_mage_pill_active else R.drawable.bg_mage_pill_inactive)
-        btnEngineNpu.setTextColor(if (isNpu) 0xFFFFFFFF.toInt() else 0xFF5B4B8A.toInt())
+        btnEngineNpu.setTextColor(if (isNpu) 0xFFFFFFFF.toInt() else 0xFF33475B.toInt())
 
         btnSetEngineSdcpp.setBackgroundResource(if (!isNpu) R.drawable.bg_mage_pill_active else R.drawable.bg_mage_pill_inactive)
-        btnSetEngineSdcpp.setTextColor(if (!isNpu) 0xFFFFFFFF.toInt() else 0xFF5B4B8A.toInt())
+        btnSetEngineSdcpp.setTextColor(if (!isNpu) 0xFFFFFFFF.toInt() else 0xFF33475B.toInt())
         btnSetEngineNpu.setBackgroundResource(if (isNpu) R.drawable.bg_mage_pill_active else R.drawable.bg_mage_pill_inactive)
-        btnSetEngineNpu.setTextColor(if (isNpu) 0xFFFFFFFF.toInt() else 0xFF5B4B8A.toInt())
+        btnSetEngineNpu.setTextColor(if (isNpu) 0xFFFFFFFF.toInt() else 0xFF33475B.toInt())
     }
 
     private fun switchEngine(target: String, fromUser: Boolean) {
         if (target == activeEngine) {
             if (fromUser && target == "npu" && LocalDreamNpuEngine.firstInstalledSpec(this) == null) {
-                expandedFeatureCard = 1
+                featureCardsExpanded[1] = true; expandedFeatureCard = 1
                 showSettingsScreen(true)
                 toast("Download an Honor NPU .zip model from Card 2 first")
             }
@@ -4300,7 +4308,7 @@ class MainActivity : Activity() {
                 val installed = LocalDreamNpuEngine.firstInstalledSpec(this)
                 if (installed == null) {
                     toast("⚡ NPU Engine selected — tap Card 2 in Settings to get a .zip model (~959 MB)")
-                    expandedFeatureCard = 1
+                    featureCardsExpanded[1] = true; expandedFeatureCard = 1
                     showSettingsScreen(true)
                 } else {
                     toast("⚡ Switched to Honor NPU .zip (${installed.title})")
@@ -4333,12 +4341,12 @@ class MainActivity : Activity() {
             } else {
                 "⚡ No NPU .zip installed · Tap Get .zip"
             }
-            txtModelQuick.setTextColor(if (ready) 0xFF0F766E.toInt() else 0xFF9D174D.toInt())
+            txtModelQuick.setTextColor(if (ready) 0xFF0D9488.toInt() else 0xFF4B56E8.toInt())
             btnQuickLoad.isEnabled = !busy
             if (ready) {
                 btnQuickLoad.text = "Warm"
                 btnQuickLoad.setBackgroundResource(R.drawable.bg_mage_chip)
-                btnQuickLoad.setTextColor(0xFF0F766E.toInt())
+                btnQuickLoad.setTextColor(0xFF0D9488.toInt())
             } else {
                 btnQuickLoad.text = "Get .zip"
                 btnQuickLoad.setBackgroundResource(R.drawable.bg_mage_btn_primary)
@@ -4361,9 +4369,9 @@ class MainActivity : Activity() {
         }
         txtModelQuick.setTextColor(
             when {
-                loaded -> 0xFF15803D.toInt()
-                modelFile != null -> 0xFF9D174D.toInt()
-                else -> 0xFF5B4B8A.toInt()
+                loaded -> 0xFF0D9488.toInt()
+                modelFile != null -> 0xFF4B56E8.toInt()
+                else -> 0xFF33475B.toInt()
             }
         )
         btnQuickLoad.isEnabled = !busy
@@ -4371,7 +4379,7 @@ class MainActivity : Activity() {
             loaded -> {
                 btnQuickLoad.text = "Switch"
                 btnQuickLoad.setBackgroundResource(R.drawable.bg_mage_chip)
-                btnQuickLoad.setTextColor(0xFFBE185D.toInt())
+                btnQuickLoad.setTextColor(0xFF4B56E8.toInt())
             }
             modelFile != null -> {
                 btnQuickLoad.text = "Load"
@@ -4392,7 +4400,7 @@ class MainActivity : Activity() {
             val spec = activeNpuSpec()
             if (LocalDreamNpuEngine.isInstalled(this, spec)) warmupSelectedNpuServer()
             else {
-                expandedFeatureCard = 1
+                featureCardsExpanded[1] = true; expandedFeatureCard = 1
                 showSettingsScreen(true)
             }
             return
@@ -4445,12 +4453,12 @@ class MainActivity : Activity() {
             this.text = text
             textSize = 11f
             typeface = android.graphics.Typeface.MONOSPACE
-            setTextColor(0xFF18204E.toInt())
+            setTextColor(0xFF0E1B2B.toInt())
             setPadding(36, 24, 36, 24)
             setTextIsSelectable(true)
         }
         val sv = android.widget.ScrollView(this).apply {
-            setBackgroundColor(0xFFFAF5FF.toInt())
+            setBackgroundColor(0xFFEBF7FC.toInt())
             addView(tv)
         }
         val builder = android.app.AlertDialog.Builder(this)
@@ -4498,7 +4506,7 @@ class MainActivity : Activity() {
                 else -> {
                     btnTurbo.text = "⚡ Turbo: OFF"
                     btnTurbo.setBackgroundResource(R.drawable.bg_mage_chip)
-                    btnTurbo.setTextColor(0xFFBE185D.toInt())
+                    btnTurbo.setTextColor(0xFF4B56E8.toInt())
                 }
             }
         }
@@ -4507,7 +4515,7 @@ class MainActivity : Activity() {
             for ((b, t) in list) {
                 val active = turboTier == t
                 b.setBackgroundResource(if (active) R.drawable.bg_mage_pill_active else R.drawable.bg_mage_chip)
-                b.setTextColor(if (active) 0xFFFFFFFF.toInt() else 0xFF18204E.toInt())
+                b.setTextColor(if (active) 0xFFFFFFFF.toInt() else 0xFF0E1B2B.toInt())
             }
         }
     }
@@ -4781,7 +4789,7 @@ class MainActivity : Activity() {
         val specs = LocalDreamNpuEngine.catalog()
         val installed = specs.filter { LocalDreamNpuEngine.isInstalled(this, it) }
         if (installed.isEmpty()) {
-            expandedFeatureCard = 1
+            featureCardsExpanded[1] = true; expandedFeatureCard = 1
             showSettingsScreen(true)
             toast("Select a .zip model in Card 2 to download")
             return
@@ -4801,7 +4809,7 @@ class MainActivity : Activity() {
                 toast("Selected ${chosen.title}")
             }
             .setNeutralButton("⚙ Card 2 Settings") { _, _ ->
-                expandedFeatureCard = 1
+                featureCardsExpanded[1] = true; expandedFeatureCard = 1
                 showSettingsScreen(true)
             }
             .setNegativeButton("Close", null)
@@ -4816,7 +4824,7 @@ class MainActivity : Activity() {
         val spec = LocalDreamNpuEngine.firstInstalledSpec(this)?.let {
             if (LocalDreamNpuEngine.isInstalled(this, activeNpuSpec())) activeNpuSpec() else it
         } ?: run {
-            expandedFeatureCard = 1
+            featureCardsExpanded[1] = true; expandedFeatureCard = 1
             showSettingsScreen(true)
             toast("Download an NPU .zip model from Card 2 first (~959 MB)")
             return
@@ -4923,7 +4931,7 @@ class MainActivity : Activity() {
         val spec = LocalDreamNpuEngine.firstInstalledSpec(this)?.let {
             if (LocalDreamNpuEngine.isInstalled(this, activeNpuSpec())) activeNpuSpec() else it
         } ?: run {
-            expandedFeatureCard = 1
+            featureCardsExpanded[1] = true; expandedFeatureCard = 1
             showSettingsScreen(true)
             toast("Download an NPU .zip model from Card 2 first (~959 MB)")
             return
@@ -5685,13 +5693,14 @@ class MainActivity : Activity() {
         tabs.forEachIndexed { i, b ->
             val active = (i == idx)
             b.setBackgroundResource(if (active) R.drawable.bg_mage_pill_active else R.drawable.bg_mage_pill_inactive)
-            b.setTextColor(if (active) Color.WHITE else Color.parseColor("#5B4B8A"))
+            b.setTextColor(if (active) Color.WHITE else Color.parseColor("#33475B"))
         }
-        sectionSetModels.visibility = if (idx == 0) View.VISIBLE else View.GONE
-        cardSettingsOther.visibility = if (idx != 0) View.VISIBLE else View.GONE
-        sectionSetGen.visibility = if (idx == 1) View.VISIBLE else View.GONE
-        sectionSetEngine.visibility = if (idx == 2) View.VISIBLE else View.GONE
-        sectionSetLog.visibility = if (idx == 3) View.VISIBLE else View.GONE
+        // Dream Diffusion Open Cards: keep all Settings sections visible simultaneously.
+        sectionSetModels.visibility = View.VISIBLE
+        cardSettingsOther.visibility = View.VISIBLE
+        sectionSetGen.visibility = View.VISIBLE
+        sectionSetEngine.visibility = View.VISIBLE
+        sectionSetLog.visibility = View.VISIBLE
     }
 
     private fun startSingleMobileModelUploadPicker(slot: InpaintModelImportManager.Slot? = null) {
@@ -5867,12 +5876,12 @@ class MainActivity : Activity() {
                 text = title
                 textSize = 12.5f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(Color.parseColor(if (active) "#9D174D" else "#18204E"))
+                setTextColor(Color.parseColor(if (active) "#4B56E8" else "#0E1B2B"))
             })
             textCol.addView(TextView(this).apply {
                 text = sub
                 textSize = 11f
-                setTextColor(Color.parseColor("#5B4B8A"))
+                setTextColor(Color.parseColor("#33475B"))
             })
             row.addView(textCol)
 
@@ -5881,7 +5890,7 @@ class MainActivity : Activity() {
                 isAllCaps = false
                 textSize = 11f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(Color.parseColor("#6B21A8"))
+                setTextColor(Color.parseColor("#0891B2"))
                 setBackgroundResource(R.drawable.bg_mage_btn_secondary)
                 setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (32 * d).toInt())
@@ -5930,7 +5939,7 @@ class MainActivity : Activity() {
                 text = "Local .bin / .ncnn.param + .ncnn.bin (${ncnnFiles.size})"
                 textSize = 12f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(Color.parseColor("#9D174D"))
+                setTextColor(Color.parseColor("#4B56E8"))
                 setPadding(0, (6 * d).toInt(), 0, (4 * d).toInt())
             })
             for (nf in ncnnFiles) {
