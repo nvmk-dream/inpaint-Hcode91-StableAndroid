@@ -141,11 +141,67 @@
                     android:text="Video" />
             </LinearLayout>
 
+            <!-- Engine Switcher Bar (SD.cpp Pro vs Honor NPU .zip) -->
+            <LinearLayout
+                android:id="@+id/rowEngineBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnEngineSdcpp"
+                    android:layout_width="0dp"
+                    android:layout_height="30dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_mage_pill_active"
+                    android:minWidth="0dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="🎨 SD.cpp Pro"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btnEngineNpu"
+                    android:layout_width="0dp"
+                    android:layout_height="30dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_mage_pill_inactive"
+                    android:minWidth="0dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="⚡ Honor NPU .zip"
+                    android:textAllCaps="false"
+                    android:textColor="#5B4B8A"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/txtEngineChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_mage_chip"
+                    android:paddingStart="8dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="4dp"
+                    android:text="GPU · FastVAE"
+                    android:textColor="#6B21A8"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
             <!-- Fixed Active Run Model Selector + Quick Load + 1-Tap Turbo -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="5dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -1207,6 +1263,103 @@
                     </LinearLayout>
                 </LinearLayout>
 
+                <!-- Device, Processor & Engine Hardware Card (Always visible at top of Settings) -->
+                <LinearLayout
+                    android:id="@+id/cardDeviceSummary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_mage_card"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="📱 Device, Processor &amp; Active Engine"
+                            android:textColor="#18204E"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnAutoOptimize"
+                            android:layout_width="wrap_content"
+                            android:layout_height="30dp"
+                            android:background="@drawable/bg_mage_chip_active"
+                            android:minWidth="0dp"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp"
+                            android:text="⚡ Auto-Optimize"
+                            android:textAllCaps="false"
+                            android:textColor="#9D174D"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/txtDeviceHardware"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:text="Detecting Processor, RAM &amp; Vulkan GPU…"
+                        android:textColor="#5B4B8A"
+                        android:textSize="11.5sp" />
+
+                    <TextView
+                        android:id="@+id/txtHardwareStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_mage_input"
+                        android:paddingStart="9dp"
+                        android:paddingTop="6dp"
+                        android:paddingEnd="9dp"
+                        android:paddingBottom="6dp"
+                        android:text="Compute: Checking… · Fast VAE: ON"
+                        android:textColor="#6B21A8"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnSetEngineSdcpp"
+                            android:layout_width="0dp"
+                            android:layout_height="34dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_mage_pill_active"
+                            android:text="🎨 Use SD.cpp Pro"
+                            android:textAllCaps="false"
+                            android:textColor="#FFFFFF"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnSetEngineNpu"
+                            android:layout_width="0dp"
+                            android:layout_height="34dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_mage_pill_inactive"
+                            android:text="⚡ Use Honor NPU .zip"
+                            android:textAllCaps="false"
+                            android:textColor="#5B4B8A"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
                 <!-- Settings Sub-Tab Switcher (Models | Generation | GPU | Queue/Log) -->
                 <LinearLayout
                     android:id="@+id/rowSettingsSubTabs"
@@ -1221,7 +1374,7 @@
                         android:id="@+id/tabSetModels"
                         style="@style/InpaintTabBtn"
                         android:background="@drawable/bg_mage_pill_active"
-                        android:text="Models"
+                        android:text="5 Feature Cards"
                         android:textColor="#FFFFFF" />
 
                     <Button
@@ -1243,12 +1396,986 @@
                         android:text="Queue/Log" />
                 </LinearLayout>
 
-                <!-- ========== TAB 0: MODELS (Upload from Mobile + Auto-Download) ========== -->
+                <!-- ========== TAB 0: 5 CLEAN FEATURE CARDS + MOBILE UPLOAD ========== -->
                 <LinearLayout
                     android:id="@+id/sectionSetModels"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Tap any Card to Download &amp; Tune Settings"
+                        android:textColor="#BE185D"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <CheckBox
+                        android:id="@+id/chkUseMirror"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="hf-mirror"
+                        android:textColor="#5B4B8A"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <!-- ===== FEATURE CARD 1: SD 1.5 PRO INPAINT + TURBO ULTRA / CRISP ===== -->
+                <LinearLayout
+                    android:id="@+id/cardFeatSdInpaint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_mage_card"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <LinearLayout
+                        android:id="@+id/hdrFeatSdInpaint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="48dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="1. 🎨 SD 1.5 Pro Inpaint &amp; LCM Turbo"
+                                android:textColor="#18204E"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/txtBadgeFeatSd"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Base Checkpoint + LCM LoRA + Vulkan Speed"
+                                android:textColor="#6B21A8"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/arrowFeatSd"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:paddingStart="8dp"
+                            android:text="▾"
+                            android:textColor="#BE185D"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/bodyFeatSdInpaint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical"
+                        android:visibility="visible">
+
+                        <!-- Speed Defaults Strip inside Card 1 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="8dp"
+                            android:background="@drawable/bg_mage_input"
+                            android:orientation="vertical"
+                            android:padding="9dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Mask+Prompt Speed Mode (Default Pre-tuned):"
+                                android:textColor="#9D174D"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:orientation="horizontal">
+
+                                <Button
+                                    android:id="@+id/btnCardTurboUltra"
+                                    android:layout_width="0dp"
+                                    android:layout_height="36dp"
+                                    android:layout_marginEnd="4dp"
+                                    android:layout_weight="1"
+                                    android:background="@drawable/bg_mage_chip"
+                                    android:text="⚡ Ultra\n384px·5st"
+                                    android:textAllCaps="false"
+                                    android:textColor="#18204E"
+                                    android:textSize="10.5sp"
+                                    android:textStyle="bold" />
+
+                                <Button
+                                    android:id="@+id/btnCardTurboCrisp"
+                                    android:layout_width="0dp"
+                                    android:layout_height="36dp"
+                                    android:layout_marginEnd="4dp"
+                                    android:layout_weight="1"
+                                    android:background="@drawable/bg_mage_chip"
+                                    android:text="✨ Crisp\n512px·6st"
+                                    android:textAllCaps="false"
+                                    android:textColor="#18204E"
+                                    android:textSize="10.5sp"
+                                    android:textStyle="bold" />
+
+                                <Button
+                                    android:id="@+id/btnCardTurboOff"
+                                    android:layout_width="0dp"
+                                    android:layout_height="36dp"
+                                    android:layout_weight="0.85"
+                                    android:background="@drawable/bg_mage_chip"
+                                    android:text="Quality\n(Off)"
+                                    android:textAllCaps="false"
+                                    android:textColor="#5B4B8A"
+                                    android:textSize="10.5sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/txtCard1ComputeSummary"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:text="GPU Vulkan · Fast VAE: ON · Q8_0"
+                                    android:textColor="#5B4B8A"
+                                    android:textSize="11sp" />
+
+                                <Button
+                                    android:id="@+id/btnCard1Optimize"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="28dp"
+                                    android:background="@drawable/bg_mage_btn_secondary"
+                                    android:minWidth="0dp"
+                                    android:paddingStart="9dp"
+                                    android:paddingEnd="9dp"
+                                    android:text="Apply Optimal"
+                                    android:textAllCaps="false"
+                                    android:textColor="#6B21A8"
+                                    android:textSize="10.5sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/txtModel"
+                            style="@style/InpaintLabel"
+                            android:text="No .safetensors chosen" />
+
+                        <Button
+                            android:id="@+id/btnDlAbsReal"
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_mage_btn_primary"
+                            android:text="⬇ Auto-Download: AbsoluteReality v1.8.1 Inpaint (3.97 GB)"
+                            android:textAllCaps="false"
+                            android:textColor="#FFFFFF"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnDlRv6"
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_mage_btn_primary"
+                            android:text="⬇ Auto-Download: Realistic Vision V6.0 Inpaint (1.99 GB)"
+                            android:textAllCaps="false"
+                            android:textColor="#FFFFFF"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnDlRv51"
+                            android:layout_width="match_parent"
+                            android:layout_height="38dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:text="⬇ Auto-Download: Realistic Vision V5.1 Inpaint (1.99 GB)"
+                            android:textAllCaps="false"
+                            android:textColor="#18204E"
+                            android:textSize="12sp" />
+
+                        <Button
+                            android:id="@+id/btnDlDelib"
+                            android:layout_width="match_parent"
+                            android:layout_height="38dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:text="⬇ Auto-Download: Deliberate v6 Inpaint (1.99 GB)"
+                            android:textAllCaps="false"
+                            android:textColor="#18204E"
+                            android:textSize="12sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <Button
+                                android:id="@+id/btnCheckpoints"
+                                android:layout_width="0dp"
+                                android:layout_height="38dp"
+                                android:layout_marginEnd="6dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_mage_btn_secondary"
+                                android:text="Checkpoints"
+                                android:textAllCaps="false"
+                                android:textColor="#18204E"
+                                android:textSize="12sp" />
+
+                            <Button
+                                android:id="@+id/btnChooseModel"
+                                android:layout_width="0dp"
+                                android:layout_height="38dp"
+                                android:layout_marginEnd="6dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_mage_btn_secondary"
+                                android:text="Pick file"
+                                android:textAllCaps="false"
+                                android:textColor="#18204E"
+                                android:textSize="12sp" />
+
+                            <Button
+                                android:id="@+id/btnLoadModel"
+                                android:layout_width="0dp"
+                                android:layout_height="38dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_mage_btn_secondary"
+                                android:text="Load"
+                                android:textAllCaps="false"
+                                android:textColor="#BE185D"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/txtLora"
+                            style="@style/InpaintLabel"
+                            android:layout_marginTop="10dp"
+                            android:text="LoRA: none" />
+
+                        <Button
+                            android:id="@+id/btnDlLora"
+                            android:layout_width="match_parent"
+                            android:layout_height="38dp"
+                            android:layout_marginTop="4dp"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:text="⬇ Auto-Download: LCM LoRA SD 1.5 (128 MB · Needed for 5-6st Turbo)"
+                            android:textAllCaps="false"
+                            android:textColor="#BE185D"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:gravity="bottom"
+                            android:orientation="horizontal">
+
+                            <Button
+                                android:id="@+id/btnChooseLora"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Choose LoRA" />
+
+                            <Button
+                                android:id="@+id/btnClearLora"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Remove" />
+
+                            <LinearLayout style="@style/InpaintCell">
+                                <TextView style="@style/InpaintLabel" android:text="Strength" />
+                                <EditText android:id="@+id/editLoraStrength" style="@style/InpaintField" android:inputType="numberDecimal" android:text="0.95" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- ===== FEATURE CARD 2: HONOR X9C NPU .ZIP INPAINT ENGINE ===== -->
+                <LinearLayout
+                    android:id="@+id/cardFeatNpuZip"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_mage_card"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <LinearLayout
+                        android:id="@+id/hdrFeatNpuZip"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="48dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="2. ⚡ Honor X9c NPU .zip Inpaint Engine"
+                                android:textColor="#18204E"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/txtBadgeFeatNpu"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Snapdragon Hexagon NPU (.zip · Auto UNet+CLIP+VAE)"
+                                android:textColor="#0F766E"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/arrowFeatNpu"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:paddingStart="8dp"
+                            android:text="▸"
+                            android:textColor="#0F766E"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/bodyFeatNpuZip"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/txtNpuDeviceInfo"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_mage_input"
+                            android:padding="9dp"
+                            android:text="Single .zip engine (CLIP + UNet + VAE Encoder/Decoder). Tap a model below to download &amp; extract:"
+                            android:textColor="#5B4B8A"
+                            android:textSize="11.5sp" />
+
+                        <Button
+                            android:id="@+id/btnNpuDlRvHyper"
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_mage_btn_primary"
+                            android:text="⚡ Get RealisticVision Hyper NPU (.zip · ~959 MB · 10st)"
+                            android:textAllCaps="false"
+                            android:textColor="#FFFFFF"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnNpuDlAbsReal"
+                            android:layout_width="match_parent"
+                            android:layout_height="38dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:text="⚡ Get AbsoluteReality NPU (.zip · ~947 MB · 20st)"
+                            android:textAllCaps="false"
+                            android:textColor="#18204E"
+                            android:textSize="11.5sp" />
+
+                        <Button
+                            android:id="@+id/btnNpuDlRealisian"
+                            android:layout_width="match_parent"
+                            android:layout_height="38dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:text="⚡ Get Realisian V6 NPU (.zip · ~1.09 GB · 20st)"
+                            android:textAllCaps="false"
+                            android:textColor="#18204E"
+                            android:textSize="11.5sp" />
+
+                        <Button
+                            android:id="@+id/btnNpuDlMnn"
+                            android:layout_width="match_parent"
+                            android:layout_height="38dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:text="⬇ Get AbsoluteReality MNN CPU Fallback (.zip · ~1.10 GB)"
+                            android:textAllCaps="false"
+                            android:textColor="#5B4B8A"
+                            android:textSize="11.5sp" />
+
+                        <!-- Honor NPU Pre-tuned Settings -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_mage_input"
+                            android:orientation="vertical"
+                            android:padding="9dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Honor NPU .zip Settings (Default Pre-tuned):"
+                                android:textColor="#0F766E"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:orientation="horizontal">
+
+                                <LinearLayout style="@style/InpaintCell">
+                                    <TextView style="@style/InpaintLabel" android:text="NPU Steps" />
+                                    <EditText android:id="@+id/editNpuSteps" style="@style/InpaintField" android:inputType="number" android:text="10" />
+                                </LinearLayout>
+
+                                <LinearLayout style="@style/InpaintCell">
+                                    <TextView style="@style/InpaintLabel" android:text="NPU CFG" />
+                                    <EditText android:id="@+id/editNpuCfg" style="@style/InpaintField" android:inputType="numberDecimal" android:text="2.0" />
+                                </LinearLayout>
+
+                                <LinearLayout style="@style/InpaintCell">
+                                    <TextView style="@style/InpaintLabel" android:text="Denoise" />
+                                    <EditText android:id="@+id/editNpuDenoise" style="@style/InpaintField" android:inputType="numberDecimal" android:text="0.85" />
+                                </LinearLayout>
+                            </LinearLayout>
+
+                            <CheckBox
+                                android:id="@+id/chkNpuOnlyMasked"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="true"
+                                android:text="Only Masked square crop (sharper 512px NPU output)"
+                                android:textColor="#18204E"
+                                android:textSize="11.5sp" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:orientation="horizontal">
+
+                                <Button
+                                    android:id="@+id/btnUseNpuEngine"
+                                    android:layout_width="0dp"
+                                    android:layout_height="36dp"
+                                    android:layout_marginEnd="6dp"
+                                    android:layout_weight="1.2"
+                                    android:background="@drawable/bg_mage_btn_primary"
+                                    android:text="⚡ Activate NPU"
+                                    android:textAllCaps="false"
+                                    android:textColor="#FFFFFF"
+                                    android:textSize="11.5sp"
+                                    android:textStyle="bold" />
+
+                                <Button
+                                    android:id="@+id/btnNpuWarmup"
+                                    android:layout_width="0dp"
+                                    android:layout_height="36dp"
+                                    android:layout_marginEnd="6dp"
+                                    android:layout_weight="0.9"
+                                    android:background="@drawable/bg_mage_btn_secondary"
+                                    android:text="Load Server"
+                                    android:textAllCaps="false"
+                                    android:textColor="#0F766E"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+
+                                <Button
+                                    android:id="@+id/btnNpuDelete"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="36dp"
+                                    android:background="@drawable/bg_mage_chip"
+                                    android:minWidth="0dp"
+                                    android:paddingStart="10dp"
+                                    android:paddingEnd="10dp"
+                                    android:text="🗑"
+                                    android:textColor="#DC2626"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/txtNpuLogPreview"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:fontFamily="monospace"
+                                android:textColor="#5B4B8A"
+                                android:textSize="10sp"
+                                android:visibility="gone" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- ===== FEATURE CARD 3: LAMA MAGIC ERASER (ONNX) ===== -->
+                <LinearLayout
+                    android:id="@+id/cardFeatLama"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_mage_card"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <LinearLayout
+                        android:id="@+id/hdrFeatLama"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="48dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="3. ⚡ LaMa Magic Eraser (ONNX · 198 MB)"
+                                android:textColor="#18204E"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/txtBadgeFeatLama"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Instant 1-3s Object Erase without Prompt"
+                                android:textColor="#0F766E"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/arrowFeatLama"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:paddingStart="8dp"
+                            android:text="▸"
+                            android:textColor="#0F766E"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/bodyFeatLama"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/txtLama"
+                            style="@style/InpaintLabel"
+                            android:text="LaMa Magic Eraser (Instant ONNX): not downloaded (198 MB)" />
+
+                        <Button
+                            android:id="@+id/btnDlLama"
+                            android:layout_width="match_parent"
+                            android:layout_height="38dp"
+                            android:layout_marginTop="4dp"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:text="⬇ Get LaMa Magic Eraser · Instant ONNX (198 MB)"
+                            android:textAllCaps="false"
+                            android:textColor="#0F766E"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/txtLamaSettingsSummary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_mage_input"
+                            android:padding="8dp"
+                            android:text="Default: 512px LANCZOS crop · Feather soft blend · Zero prompt needed"
+                            android:textColor="#5B4B8A"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- ===== FEATURE CARD 4: AUTO TAP MASK & REMOVE BG (ONNX) ===== -->
+                <LinearLayout
+                    android:id="@+id/cardFeatSamRmbg"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_mage_card"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <LinearLayout
+                        android:id="@+id/hdrFeatSamRmbg"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="48dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="4. 🎯 Auto Tap Mask &amp; Remove BG (ONNX)"
+                                android:textColor="#18204E"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/txtBadgeFeatSam"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="SlimSAM (13 MB) + BiRefNet Lite (109 MB)"
+                                android:textColor="#7C3AED"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/arrowFeatSam"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:paddingStart="8dp"
+                            android:text="▸"
+                            android:textColor="#7C3AED"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/bodyFeatSamRmbg"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/txtSam"
+                            style="@style/InpaintLabel"
+                            android:text="Auto Tap Mask (SlimSAM): not downloaded" />
+                        <Button
+                            android:id="@+id/btnDlSam"
+                            android:layout_width="match_parent"
+                            android:layout_height="38dp"
+                            android:layout_marginTop="4dp"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:text="⬇ Get Auto Tap Mask · SlimSAM (13 MB)"
+                            android:textAllCaps="false"
+                            android:textColor="#7C3AED"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/txtRmbg"
+                            style="@style/InpaintLabel"
+                            android:layout_marginTop="8dp"
+                            android:text="Remove BG (BiRefNet Lite · RMBG 2.0): not downloaded" />
+                        <Button
+                            android:id="@+id/btnDlRmbg"
+                            android:layout_width="match_parent"
+                            android:layout_height="38dp"
+                            android:layout_marginTop="4dp"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:text="⬇ Get Remove BG · BiRefNet Lite (109 MB)"
+                            android:textAllCaps="false"
+                            android:textColor="#BE185D"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- ===== FEATURE CARD 5: FACE/HAND FIX, UPSCALE, POSE, DESCRIBE & VIDEO ===== -->
+                <LinearLayout
+                    android:id="@+id/cardFeatAddons"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_mage_card"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <LinearLayout
+                        android:id="@+id/hdrFeatAddons"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="48dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="5. ✨ Face Fix, Upscale, Pose, Describe &amp; GPU"
+                                android:textColor="#18204E"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/txtBadgeFeatAddons"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="ADetailer · RealESRGAN 2x · OpenPose · Florence-2 · Turnip"
+                                android:textColor="#BE185D"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/arrowFeatAddons"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:paddingStart="8dp"
+                            android:text="▸"
+                            android:textColor="#BE185D"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/bodyFeatAddons"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/txtDetailer"
+                            style="@style/InpaintLabel"
+                            android:text="Face &amp; Hand Auto-Fix (ADetailer): not downloaded" />
+                        <Button
+                            android:id="@+id/btnDlDetailer"
+                            android:layout_width="match_parent"
+                            android:layout_height="38dp"
+                            android:layout_marginTop="4dp"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:text="⬇ Get Face &amp; Hand Detector (12 MB)"
+                            android:textAllCaps="false"
+                            android:textColor="#18204E"
+                            android:textSize="12sp" />
+
+                        <CheckBox
+                            android:id="@+id/chkAutoDetailer"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="false"
+                            android:text="Auto-Fix Faces &amp; Hands after every Inpaint/Create"
+                            android:textColor="#18204E"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/txtUpscaler"
+                            style="@style/InpaintLabel"
+                            android:layout_marginTop="8dp"
+                            android:text="GPU Upscaler (RealESRGAN x2+): not downloaded" />
+                        <Button
+                            android:id="@+id/btnDlUpscaler"
+                            android:layout_width="match_parent"
+                            android:layout_height="38dp"
+                            android:layout_marginTop="4dp"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:text="⬇ Get RealESRGAN x2+ Upscaler (64 MB)"
+                            android:textAllCaps="false"
+                            android:textColor="#7C3AED"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/txtOpenPose"
+                            style="@style/InpaintLabel"
+                            android:layout_marginTop="8dp"
+                            android:text="OpenPose ControlNet (Pose Change): not downloaded" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:orientation="horizontal">
+                            <Button
+                                android:id="@+id/btnDlOpenPose"
+                                android:layout_width="0dp"
+                                android:layout_height="38dp"
+                                android:layout_marginEnd="6dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_mage_btn_secondary"
+                                android:text="⬇ Get OpenPose ControlNet (689 MB)"
+                                android:textAllCaps="false"
+                                android:textColor="#9333EA"
+                                android:textSize="12sp" />
+                            <Button
+                                android:id="@+id/btnClearOpenPose"
+                                android:layout_width="wrap_content"
+                                android:layout_height="38dp"
+                                android:background="@drawable/bg_mage_btn_secondary"
+                                android:text="Unload"
+                                android:textAllCaps="false"
+                                android:textColor="#5B4B8A"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+                            <TextView
+                                style="@style/InpaintLabel"
+                                android:layout_marginEnd="8dp"
+                                android:text="Pose Control Strength (0.4 - 1.2):" />
+                            <EditText
+                                android:id="@+id/editControlStrength"
+                                style="@style/InpaintField"
+                                android:layout_width="80dp"
+                                android:inputType="numberDecimal"
+                                android:text="0.85" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/txtDescribe"
+                            style="@style/InpaintLabel"
+                            android:layout_marginTop="8dp"
+                            android:text="Describe model: not installed" />
+                        <Button
+                            android:id="@+id/btnDlDescribe"
+                            android:layout_width="match_parent"
+                            android:layout_height="38dp"
+                            android:layout_marginTop="4dp"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:text="⬇ Auto-Download: Florence-2 Describe Bundle (4 files · 262 MB)"
+                            android:textAllCaps="false"
+                            android:textColor="#18204E"
+                            android:textSize="12sp" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+                            <Button
+                                android:id="@+id/btnDescribeFiles"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Choose describe files" />
+                            <Button
+                                android:id="@+id/btnDescribeRemove"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Remove" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/txtMotion"
+                            style="@style/InpaintLabel"
+                            android:layout_marginTop="8dp"
+                            android:text="Video motion module: none" />
+                        <Button
+                            android:id="@+id/btnDlMotion"
+                            android:layout_width="match_parent"
+                            android:layout_height="38dp"
+                            android:layout_marginTop="4dp"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:text="⬇ Auto-Download: AnimateDiff v3 Motion Module (1.56 GB)"
+                            android:textAllCaps="false"
+                            android:textColor="#18204E"
+                            android:textSize="12sp" />
+                        <Button
+                            android:id="@+id/btnChooseMotion"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Pick motion module file" />
+
+                        <TextView
+                            android:id="@+id/txtDriver"
+                            style="@style/InpaintLabel"
+                            android:layout_marginTop="8dp"
+                            android:text="GPU driver: system" />
+                        <Button
+                            android:id="@+id/btnDlTurnip"
+                            android:layout_width="match_parent"
+                            android:layout_height="38dp"
+                            android:layout_marginTop="4dp"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:text="⬇ Auto-Download: Mesa Turnip Adreno Driver v26 R8 (3.3 MB)"
+                            android:textAllCaps="false"
+                            android:textColor="#18204E"
+                            android:textSize="12sp" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+                            <Button
+                                android:id="@+id/btnInstallDriver"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Pick Turnip (.zip)" />
+                            <Button
+                                android:id="@+id/btnRemoveDriver"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Use system driver" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
 
                 <!-- Upload Model from Mobile Card (.onnx, .bin/.ncnn, .safetensors) -->
                 <LinearLayout
@@ -1258,14 +2385,14 @@
                     android:layout_marginBottom="12dp"
                     android:background="@drawable/bg_mage_card"
                     android:orientation="vertical"
-                    android:padding="14dp">
+                    android:padding="12dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Upload Model from Mobile"
+                        android:text="📁 Manual Upload / Replace (.onnx · .bin · .safetensors)"
                         android:textColor="#9D174D"
-                        android:textSize="15sp"
+                        android:textSize="14sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -1274,7 +2401,7 @@
                         android:layout_marginTop="4dp"
                         android:text="Single .onnx upload/replace/delete, 1-tap Folder auto-import (.onnx), மற்றும் .bin / .ncnn.param + .ncnn.bin / .safetensors local import:"
                         android:textColor="#5B4B8A"
-                        android:textSize="12sp" />
+                        android:textSize="11.5sp" />
 
                     <TextView
                         android:id="@+id/txtMobileUploadStatus"
@@ -1289,7 +2416,7 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="8dp"
                         android:orientation="horizontal">
 
                         <Button
@@ -1322,456 +2449,8 @@
                         android:id="@+id/containerMobileSlots"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="8dp"
                         android:orientation="vertical" />
-                </LinearLayout>
-
-                <!-- ========== CARD 1: ALL MODELS AUTO-DOWNLOAD ========== -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    android:background="@drawable/bg_mage_card"
-                    android:orientation="vertical"
-                    android:padding="14dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Models Auto-Download (Offline · No Filter)"
-                        android:textColor="#BE185D"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <CheckBox
-                        android:id="@+id/chkUseMirror"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Use hf-mirror.com (try if Hugging Face is slow)"
-                        android:textColor="#5B4B8A"
-                        android:textSize="12sp" />
-
-                    <!-- 1. Base SD 1.5 Inpaint Checkpoints -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:text="1. Base SD 1.5 Inpaint Checkpoints"
-                        android:textColor="#18204E"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/txtModel"
-                        style="@style/InpaintLabel"
-                        android:text="No .safetensors chosen" />
-
-                    <Button
-                        android:id="@+id/btnDlAbsReal"
-                        android:layout_width="match_parent"
-                        android:layout_height="40dp"
-                        android:layout_marginTop="8dp"
-                        android:background="@drawable/bg_mage_btn_primary"
-                        android:text="⬇ Auto-Download: AbsoluteReality v1.8.1 Inpaint (3.97 GB)"
-                        android:textAllCaps="false"
-                        android:textColor="#FFFFFF"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <Button
-                        android:id="@+id/btnDlRv6"
-                        android:layout_width="match_parent"
-                        android:layout_height="40dp"
-                        android:layout_marginTop="8dp"
-                        android:background="@drawable/bg_mage_btn_primary"
-                        android:text="⬇ Auto-Download: Realistic Vision V6.0 Inpaint (1.99 GB)"
-                        android:textAllCaps="false"
-                        android:textColor="#FFFFFF"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <Button
-                        android:id="@+id/btnDlRv51"
-                        android:layout_width="match_parent"
-                        android:layout_height="38dp"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_mage_btn_secondary"
-                        android:text="⬇ Auto-Download: Realistic Vision V5.1 Inpaint (1.99 GB)"
-                        android:textAllCaps="false"
-                        android:textColor="#18204E"
-                        android:textSize="12sp" />
-
-                    <Button
-                        android:id="@+id/btnDlDelib"
-                        android:layout_width="match_parent"
-                        android:layout_height="38dp"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_mage_btn_secondary"
-                        android:text="⬇ Auto-Download: Deliberate v6 Inpaint (1.99 GB)"
-                        android:textAllCaps="false"
-                        android:textColor="#18204E"
-                        android:textSize="12sp" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:orientation="horizontal">
-
-                        <Button
-                            android:id="@+id/btnCheckpoints"
-                            android:layout_width="0dp"
-                            android:layout_height="38dp"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_mage_btn_secondary"
-                            android:text="Checkpoints"
-                            android:textAllCaps="false"
-                            android:textColor="#18204E"
-                            android:textSize="12sp" />
-
-                        <Button
-                            android:id="@+id/btnChooseModel"
-                            android:layout_width="0dp"
-                            android:layout_height="38dp"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_mage_btn_secondary"
-                            android:text="Pick file"
-                            android:textAllCaps="false"
-                            android:textColor="#18204E"
-                            android:textSize="12sp" />
-
-                        <Button
-                            android:id="@+id/btnLoadModel"
-                            android:layout_width="0dp"
-                            android:layout_height="38dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_mage_btn_secondary"
-                            android:text="Load"
-                            android:textAllCaps="false"
-                            android:textColor="#BE185D"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <!-- 2. LCM Speed LoRA -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:text="2. Speed LoRA (LCM 4-6 Steps · 3x-5x Faster)"
-                        android:textColor="#18204E"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/txtLora"
-                        style="@style/InpaintLabel"
-                        android:text="LoRA: none" />
-
-                    <Button
-                        android:id="@+id/btnDlLora"
-                        android:layout_width="match_parent"
-                        android:layout_height="38dp"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_mage_btn_secondary"
-                        android:text="⬇ Auto-Download: LCM LoRA SD 1.5 (128 MB)"
-                        android:textAllCaps="false"
-                        android:textColor="#BE185D"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:gravity="bottom"
-                        android:orientation="horizontal">
-
-                        <Button
-                            android:id="@+id/btnChooseLora"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Choose LoRA" />
-
-                        <Button
-                            android:id="@+id/btnClearLora"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Remove" />
-
-                        <LinearLayout style="@style/InpaintCell">
-                            <TextView style="@style/InpaintLabel" android:text="Strength" />
-                            <EditText android:id="@+id/editLoraStrength" style="@style/InpaintField" android:inputType="numberDecimal" android:text="1.0" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <!-- 3. Video Motion Module -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:text="3. Video Motion Module (AnimateDiff v3)"
-                        android:textColor="#18204E"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/txtMotion"
-                        style="@style/InpaintLabel"
-                        android:text="Video motion module: none" />
-
-                    <Button
-                        android:id="@+id/btnDlMotion"
-                        android:layout_width="match_parent"
-                        android:layout_height="38dp"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_mage_btn_secondary"
-                        android:text="⬇ Auto-Download: AnimateDiff v3 Motion Module (1.56 GB)"
-                        android:textAllCaps="false"
-                        android:textColor="#18204E"
-                        android:textSize="12sp" />
-
-                    <Button
-                        android:id="@+id/btnChooseMotion"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Pick motion module file" />
-
-                    <!-- 4. Describe Image (Florence-2 ONNX) -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:text="4. Describe Image Model (Florence-2 ONNX)"
-                        android:textColor="#18204E"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/txtDescribe"
-                        style="@style/InpaintLabel"
-                        android:text="Describe model: not installed" />
-
-                    <Button
-                        android:id="@+id/btnDlDescribe"
-                        android:layout_width="match_parent"
-                        android:layout_height="38dp"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_mage_btn_secondary"
-                        android:text="⬇ Auto-Download: Florence-2 Describe Bundle (4 files · 262 MB)"
-                        android:textAllCaps="false"
-                        android:textColor="#18204E"
-                        android:textSize="12sp" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <Button
-                            android:id="@+id/btnDescribeFiles"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Choose describe files" />
-
-                        <Button
-                            android:id="@+id/btnDescribeRemove"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Remove" />
-                    </LinearLayout>
-
-                    <!-- 4b. Smart AI Tools & OpenPose ControlNet -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:text="4b. Auto Mask, Remove BG, Face/Hand Fix, Upscale &amp; Pose"
-                        android:textColor="#BE185D"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/txtSam"
-                        style="@style/InpaintLabel"
-                        android:text="Auto Tap Mask (SlimSAM): not downloaded" />
-                    <Button
-                        android:id="@+id/btnDlSam"
-                        android:layout_width="match_parent"
-                        android:layout_height="38dp"
-                        android:layout_marginTop="4dp"
-                        android:background="@drawable/bg_mage_btn_secondary"
-                        android:text="⬇ Get Auto Tap Mask · SlimSAM (13 MB)"
-                        android:textAllCaps="false"
-                        android:textColor="#7C3AED"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/txtRmbg"
-                        style="@style/InpaintLabel"
-                        android:text="Remove BG (BiRefNet Lite · RMBG 2.0): not downloaded" />
-                    <Button
-                        android:id="@+id/btnDlRmbg"
-                        android:layout_width="match_parent"
-                        android:layout_height="38dp"
-                        android:layout_marginTop="4dp"
-                        android:background="@drawable/bg_mage_btn_secondary"
-                        android:text="⬇ Get Remove BG · BiRefNet Lite (109 MB)"
-                        android:textAllCaps="false"
-                        android:textColor="#BE185D"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/txtLama"
-                        style="@style/InpaintLabel"
-                        android:text="LaMa Magic Eraser (Instant ONNX): not downloaded (198 MB)" />
-                    <Button
-                        android:id="@+id/btnDlLama"
-                        android:layout_width="match_parent"
-                        android:layout_height="38dp"
-                        android:layout_marginTop="4dp"
-                        android:background="@drawable/bg_mage_btn_secondary"
-                        android:text="⬇ Get LaMa Magic Eraser · Instant ONNX (198 MB)"
-                        android:textAllCaps="false"
-                        android:textColor="#0F766E"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/txtDetailer"
-                        style="@style/InpaintLabel"
-                        android:text="Face &amp; Hand Auto-Fix (ADetailer): not downloaded" />
-                    <Button
-                        android:id="@+id/btnDlDetailer"
-                        android:layout_width="match_parent"
-                        android:layout_height="38dp"
-                        android:layout_marginTop="4dp"
-                        android:background="@drawable/bg_mage_btn_secondary"
-                        android:text="⬇ Get Face &amp; Hand Detector (12 MB)"
-                        android:textAllCaps="false"
-                        android:textColor="#18204E"
-                        android:textSize="12sp" />
-
-                    <CheckBox
-                        android:id="@+id/chkAutoDetailer"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:checked="false"
-                        android:text="Auto-Fix Faces &amp; Hands after every Inpaint/Create"
-                        android:textColor="#18204E"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/txtUpscaler"
-                        style="@style/InpaintLabel"
-                        android:text="GPU Upscaler (RealESRGAN x2+): not downloaded" />
-                    <Button
-                        android:id="@+id/btnDlUpscaler"
-                        android:layout_width="match_parent"
-                        android:layout_height="38dp"
-                        android:layout_marginTop="4dp"
-                        android:background="@drawable/bg_mage_btn_secondary"
-                        android:text="⬇ Get RealESRGAN x2+ Upscaler (64 MB)"
-                        android:textAllCaps="false"
-                        android:textColor="#7C3AED"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/txtOpenPose"
-                        style="@style/InpaintLabel"
-                        android:text="OpenPose ControlNet (Pose Change): not downloaded" />
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:orientation="horizontal">
-                        <Button
-                            android:id="@+id/btnDlOpenPose"
-                            android:layout_width="0dp"
-                            android:layout_height="38dp"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_mage_btn_secondary"
-                            android:text="⬇ Get OpenPose ControlNet (689 MB)"
-                            android:textAllCaps="false"
-                            android:textColor="#9333EA"
-                            android:textSize="12sp" />
-                        <Button
-                            android:id="@+id/btnClearOpenPose"
-                            android:layout_width="wrap_content"
-                            android:layout_height="38dp"
-                            android:background="@drawable/bg_mage_btn_secondary"
-                            android:text="Unload"
-                            android:textAllCaps="false"
-                            android:textColor="#5B4B8A"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-                        <TextView
-                            style="@style/InpaintLabel"
-                            android:layout_marginEnd="8dp"
-                            android:text="Pose Control Strength (0.4 - 1.2):" />
-                        <EditText
-                            android:id="@+id/editControlStrength"
-                            style="@style/InpaintField"
-                            android:layout_width="80dp"
-                            android:inputType="numberDecimal"
-                            android:text="0.85" />
-                    </LinearLayout>
-
-                    <!-- 5. Custom GPU Driver (Turnip) -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:text="5. Custom Adreno GPU Driver (Turnip)"
-                        android:textColor="#18204E"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/txtDriver"
-                        style="@style/InpaintLabel"
-                        android:text="GPU driver: system" />
-
-                    <Button
-                        android:id="@+id/btnDlTurnip"
-                        android:layout_width="match_parent"
-                        android:layout_height="38dp"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_mage_btn_secondary"
-                        android:text="⬇ Auto-Download: Mesa Turnip Adreno Driver v26 R8 (3.3 MB)"
-                        android:textAllCaps="false"
-                        android:textColor="#18204E"
-                        android:textSize="12sp" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <Button
-                            android:id="@+id/btnInstallDriver"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Pick Turnip (.zip)" />
-
-                        <Button
-                            android:id="@+id/btnRemoveDriver"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Use system driver" />
-                    </LinearLayout>
                 </LinearLayout>
 
                 </LinearLayout> <!-- end sectionSetModels -->
@@ -1814,7 +2493,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="⚡ Turbo Mode (3x-6x faster: LCM 6 steps / 10 steps + 384px + Fast VAE)"
+                        android:text="⚡ Turbo Mode (Ultra 384px·5st / Crisp 512px·6st + Fast VAE)"
                         android:textColor="#BE185D"
                         android:textSize="12sp" />
 

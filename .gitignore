@@ -7,3 +7,6 @@ local.properties
 third_party/
 app/src/main/assets/taesd.safetensors
 app/src/main/assets/florence_vocab.json
+app/src/main/jniLibs/
+app/src/main/assets/qnnlibs/
+app/src/main/assets/licenses/

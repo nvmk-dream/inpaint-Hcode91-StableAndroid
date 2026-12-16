@@ -49,6 +49,22 @@ jobs:
           sed -i 's|<string name="inpaint_version_badge">.*</string>|<string name="inpaint_version_badge">V0.1.0-R'"${{ github.run_number }}"'</string>|' app/src/main/res/values/inpaint_strings.xml
           cat app/src/main/res/values/inpaint_strings.xml
 
+      - name: Bundle open-source QNN NPU + MNN engine (xororz/local-dream v2.8.1)
+        run: |
+          set -e
+          mkdir -p /tmp/ld_engine app/src/main/jniLibs/arm64-v8a app/src/main/assets/qnnlibs app/src/main/assets/licenses
+          curl -fSL "https://github.com/xororz/local-dream/releases/download/v2.8.1/LocalDream_armv8a_2.8.1.apk" -o /tmp/ld_engine/localdream.apk
+          unzip -o -j /tmp/ld_engine/localdream.apk "lib/arm64-v8a/libstable_diffusion_core.so" -d app/src/main/jniLibs/arm64-v8a/
+          unzip -o -j /tmp/ld_engine/localdream.apk "assets/qnnlibs/*" -d app/src/main/assets/qnnlibs/
+          unzip -o -j /tmp/ld_engine/localdream.apk "assets/licenses/*" -d /tmp/ld_engine/lic || true
+          if [ -d /tmp/ld_engine/lic ]; then
+            cp -r /tmp/ld_engine/lic/* app/src/main/assets/licenses/ || true
+          fi
+          curl -fsSL "https://raw.githubusercontent.com/xororz/local-dream/v2.8.1/LICENSE" -o app/src/main/assets/licenses/LOCAL_DREAM_LICENSE_CC_BY_NC_4.0.txt || true
+          test -s app/src/main/jniLibs/arm64-v8a/libstable_diffusion_core.so
+          test -s app/src/main/assets/qnnlibs/libQnnHtp.so
+          rm -rf /tmp/ld_engine
+
       - name: Build release APK
         run: ./gradlew --no-daemon assembleRelease
 

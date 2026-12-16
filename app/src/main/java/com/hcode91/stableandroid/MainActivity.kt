@@ -247,6 +247,34 @@ class MainActivity : Activity() {
     private lateinit var btnQuickLog: Button
     private lateinit var btnTurbo: Button
     private lateinit var chkTurbo: CheckBox
+    private lateinit var btnEngineSdcpp: Button
+    private lateinit var btnEngineNpu: Button
+    private lateinit var txtEngineChip: TextView
+    private lateinit var txtDeviceHardware: TextView
+    private lateinit var txtHardwareStatus: TextView
+    private lateinit var btnAutoOptimize: Button
+    private lateinit var btnSetEngineSdcpp: Button
+    private lateinit var btnSetEngineNpu: Button
+    private lateinit var btnCardTurboUltra: Button
+    private lateinit var btnCardTurboCrisp: Button
+    private lateinit var btnCardTurboOff: Button
+    private lateinit var txtCard1ComputeSummary: TextView
+    private lateinit var btnCard1Optimize: Button
+    private lateinit var editNpuSteps: EditText
+    private lateinit var editNpuCfg: EditText
+    private lateinit var editNpuDenoise: EditText
+    private lateinit var chkNpuOnlyMasked: CheckBox
+    private lateinit var btnUseNpuEngine: Button
+    private lateinit var btnNpuWarmup: Button
+    private lateinit var btnNpuDelete: Button
+    private lateinit var txtNpuDeviceInfo: TextView
+    private lateinit var txtNpuLogPreview: TextView
+    private var activeEngine = "sdcpp"
+    private var selectedNpuModelId = "rv_hyper_npu"
+    private var turboTier = 0 // 0=Off, 1=Ultra(384px·5st), 2=Crisp(512px·6st)
+    private var expandedFeatureCard = 0 // 0..4, -1=none
+    @Volatile private var detectedVulkanName: String = ""
+    @Volatile private var downloadingNpu = false
     private var turboEnabled = false
     private var syncingTurbo = false
     @Volatile private var genStartedAtMs = 0L
@@ -277,11 +305,23 @@ class MainActivity : Activity() {
         try { queueDir().listFiles()?.forEach { it.delete() } } catch (_: Throwable) { }
 
         thread {
-            val info = (try { SdNative.systemInfo() } catch (t: Throwable) { "native library failed to load: $t" }) +
+            val sysInfo = try { SdNative.systemInfo() } catch (t: Throwable) { "native library failed to load: $t" }
+            val devs = try { SdNative.listDevices().lines().filter { it.isNotBlank() } } catch (_: Throwable) { emptyList() }
+            val vkLine = devs.firstOrNull { it.startsWith("vulkan", ignoreCase = true) }
+            val vkName = vkLine?.substringAfter('\t', "")?.trim().orEmpty()
+            detectedVulkanName = vkName
+            val info = sysInfo +
+                "\nSoC / NPU: ${LocalDreamNpuEngine.getDeviceSummary(this)}" +
+                (if (vkName.isNotEmpty()) "\nVulkan GPU: $vkName" else "\nVulkan GPU: none detected") +
                 "\nGPU safe mode: " + (if (prefs.getBoolean("gpuSafe", true)) "on" else "off") +
                 " · full precision: " + (if (prefs.getBoolean("gpuF32", false)) "on" else "off") +
                 (if (startupNotes.isEmpty()) "\nGPU driver: system" else "\n" + startupNotes.trimEnd())
-            ui.post { appendLog(info) }
+            ui.post {
+                appendLog(info)
+                applySmartDefaultsIfNeeded()
+                refreshHardwareStatusUi()
+                updateUi()
+            }
         }
         handleIncomingIntent(intent)
         applyMode()
@@ -322,6 +362,7 @@ class MainActivity : Activity() {
         super.onDestroy()
         if (isFinishing && !busy) {
             SdNative.freeModel()
+            LocalDreamNpuEngine.unload()
         }
     }
 
@@ -428,6 +469,28 @@ class MainActivity : Activity() {
         btnQuickLog = findViewById(R.id.btnQuickLog)
         btnTurbo = findViewById(R.id.btnTurbo)
         chkTurbo = findViewById(R.id.chkTurbo)
+        btnEngineSdcpp = findViewById(R.id.btnEngineSdcpp)
+        btnEngineNpu = findViewById(R.id.btnEngineNpu)
+        txtEngineChip = findViewById(R.id.txtEngineChip)
+        txtDeviceHardware = findViewById(R.id.txtDeviceHardware)
+        txtHardwareStatus = findViewById(R.id.txtHardwareStatus)
+        btnAutoOptimize = findViewById(R.id.btnAutoOptimize)
+        btnSetEngineSdcpp = findViewById(R.id.btnSetEngineSdcpp)
+        btnSetEngineNpu = findViewById(R.id.btnSetEngineNpu)
+        btnCardTurboUltra = findViewById(R.id.btnCardTurboUltra)
+        btnCardTurboCrisp = findViewById(R.id.btnCardTurboCrisp)
+        btnCardTurboOff = findViewById(R.id.btnCardTurboOff)
+        txtCard1ComputeSummary = findViewById(R.id.txtCard1ComputeSummary)
+        btnCard1Optimize = findViewById(R.id.btnCard1Optimize)
+        editNpuSteps = findViewById(R.id.editNpuSteps)
+        editNpuCfg = findViewById(R.id.editNpuCfg)
+        editNpuDenoise = findViewById(R.id.editNpuDenoise)
+        chkNpuOnlyMasked = findViewById(R.id.chkNpuOnlyMasked)
+        btnUseNpuEngine = findViewById(R.id.btnUseNpuEngine)
+        btnNpuWarmup = findViewById(R.id.btnNpuWarmup)
+        btnNpuDelete = findViewById(R.id.btnNpuDelete)
+        txtNpuDeviceInfo = findViewById(R.id.txtNpuDeviceInfo)
+        txtNpuLogPreview = findViewById(R.id.txtNpuLogPreview)
     }
 
     private fun applyInsets() {
@@ -478,11 +541,50 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.btnOpenSettings).setOnClickListener { showSettingsScreen(true) }
         btnQuickLoad.setOnClickListener { onQuickLoadClicked() }
         btnQuickLog.setOnClickListener { showQuickLogDialog() }
-        btnTurbo.setOnClickListener { if (!busy) toggleTurbo(fromUser = true) }
+        btnTurbo.setOnClickListener { if (!busy) showTurboModeDialog() }
         chkTurbo.setOnCheckedChangeListener { _, isChecked ->
-            if (!syncingTurbo && isChecked != turboEnabled) toggleTurbo(fromUser = true)
+            if (!syncingTurbo) {
+                if (isChecked && turboTier == 0) setTurboTier(2, fromUser = true)
+                else if (!isChecked && turboTier != 0) setTurboTier(0, fromUser = true)
+            }
         }
-        txtModelQuick.setOnClickListener { showQuickModelDialog() }
+        btnEngineSdcpp.setOnClickListener { if (!busy) switchEngine("sdcpp", fromUser = true) }
+        btnEngineNpu.setOnClickListener { if (!busy) switchEngine("npu", fromUser = true) }
+        btnSetEngineSdcpp.setOnClickListener { if (!busy) switchEngine("sdcpp", fromUser = true) }
+        btnSetEngineNpu.setOnClickListener { if (!busy) switchEngine("npu", fromUser = true) }
+        btnAutoOptimize.setOnClickListener { if (!busy) applySmartAutoOptimize(fromUser = true) }
+        btnCard1Optimize.setOnClickListener { if (!busy) applySmartAutoOptimize(fromUser = true) }
+        btnCardTurboUltra.setOnClickListener { if (!busy) setTurboTier(1, fromUser = true) }
+        btnCardTurboCrisp.setOnClickListener { if (!busy) setTurboTier(2, fromUser = true) }
+        btnCardTurboOff.setOnClickListener { if (!busy) setTurboTier(0, fromUser = true) }
+
+        findViewById<View>(R.id.hdrFeatSdInpaint).setOnClickListener { toggleFeatureCard(0) }
+        findViewById<View>(R.id.hdrFeatNpuZip).setOnClickListener { toggleFeatureCard(1) }
+        findViewById<View>(R.id.hdrFeatLama).setOnClickListener { toggleFeatureCard(2) }
+        findViewById<View>(R.id.hdrFeatSamRmbg).setOnClickListener { toggleFeatureCard(3) }
+        findViewById<View>(R.id.hdrFeatAddons).setOnClickListener { toggleFeatureCard(4) }
+
+        findViewById<Button>(R.id.btnNpuDlRvHyper).setOnClickListener { if (!busy) onNpuModelClicked("rv_hyper_npu") }
+        findViewById<Button>(R.id.btnNpuDlAbsReal).setOnClickListener { if (!busy) onNpuModelClicked("abs_reality_npu") }
+        findViewById<Button>(R.id.btnNpuDlRealisian).setOnClickListener { if (!busy) onNpuModelClicked("realisian_v6_npu") }
+        findViewById<Button>(R.id.btnNpuDlMnn).setOnClickListener { if (!busy) onNpuModelClicked("abs_reality_mnn") }
+        btnUseNpuEngine.setOnClickListener { if (!busy) switchEngine("npu", fromUser = true) }
+        btnNpuWarmup.setOnClickListener { if (!busy) warmupSelectedNpuServer() }
+        btnNpuDelete.setOnClickListener { if (!busy) confirmDeleteNpuModel() }
+
+        val hardwareListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(p: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) {
+                refreshHardwareStatusUi()
+            }
+            override fun onNothingSelected(p: android.widget.AdapterView<*>?) {}
+        }
+        spinCompute.onItemSelectedListener = hardwareListener
+        spinWeights.onItemSelectedListener = hardwareListener
+        chkFastVae.setOnCheckedChangeListener { _, _ -> refreshHardwareStatusUi() }
+
+        txtModelQuick.setOnClickListener {
+            if (activeEngine == "npu") showNpuQuickPickerDialog() else showQuickModelDialog()
+        }
         editSteps.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
@@ -591,9 +693,20 @@ class MainActivity : Activity() {
         }
         btnGenerate.setOnClickListener { generate() }
         btnCancel.setOnClickListener {
+            if (downloadingNpu) {
+                LocalDreamNpuEngine.cancelDownload()
+                txtStatus.text = "Cancelling NPU .zip download… (progress saved)"
+                txtSettingsStatus.text = "Cancelling NPU .zip download… (progress saved)"
+                return@setOnClickListener
+            }
             if (downloadingModel) {
                 ModelDownloader.cancel()
                 txtStatus.text = "Cancelling download… (progress saved)"
+                return@setOnClickListener
+            }
+            if (activeEngine == "npu" && busy) {
+                LocalDreamNpuEngine.cancel()
+                txtStatus.text = "Cancelling NPU generation…"
                 return@setOnClickListener
             }
             // In a queue, the first tap lets the current photo finish and then stops.
@@ -825,26 +938,28 @@ class MainActivity : Activity() {
             val f = File(p)
             if (f.exists()) loraFile = f
         }
+        activeEngine = prefs.getString("activeEngine", "sdcpp") ?: "sdcpp"
+        selectedNpuModelId = prefs.getString("selectedNpuModelId", "rv_hyper_npu") ?: "rv_hyper_npu"
+        expandedFeatureCard = prefs.getInt("expandedFeatureCard", 0)
+        editNpuSteps.setText(prefs.getString("npuSteps", "10"))
+        editNpuCfg.setText(prefs.getString("npuCfg", "2.0"))
+        editNpuDenoise.setText(prefs.getString("npuDenoise", "0.85"))
+        chkNpuOnlyMasked.isChecked = prefs.getBoolean("npuOnlyMasked", true)
         turboEnabled = prefs.getBoolean("turboEnabled", false)
+        turboTier = prefs.getInt("turboTier", if (turboEnabled) 2 else 0).coerceIn(0, 2)
+        turboEnabled = turboTier > 0
         syncingTurbo = true; chkTurbo.isChecked = turboEnabled; syncingTurbo = false
         prefs.getString("modelPath", null)?.let { p ->
             val f = File(p)
             if (f.exists()) modelFile = f
         }
-        // One-time v11 tuning migration: disable muddy dress color-match & blurry TAESD,
-        // and upgrade existing 6-step Turbo setups to crisp 8-step CFG 1.6 512px.
+        // Keep v11TuningApplied flagged without disabling Fast VAE (TAESD is enabled in v25 speed defaults).
         if (!prefs.getBoolean("v11TuningApplied", false)) {
             findViewById<CheckBox>(R.id.chkColorMatch).isChecked = false
-            chkFastVae.isChecked = false
-            if (turboEnabled && findLcmLoraFile() != null) {
-                editSteps.setText("8")
-                editCfg.setText("1.6")
-                editLoraStrength.setText("0.9")
-                spinSize.setSelection(sizes.indexOfFirst { it.value == 512 }.coerceAtLeast(0))
-            }
             prefs.edit().putBoolean("v11TuningApplied", true).apply()
             savePrefs()
         }
+        applyFeatureCardExpansion()
     }
 
     private fun savePrefs() {
@@ -882,6 +997,14 @@ class MainActivity : Activity() {
             .putString("loraPath", loraFile?.absolutePath)
             .putString("loraStrength", editLoraStrength.text.toString())
             .putBoolean("turboEnabled", turboEnabled)
+            .putInt("turboTier", turboTier)
+            .putString("activeEngine", activeEngine)
+            .putString("selectedNpuModelId", selectedNpuModelId)
+            .putInt("expandedFeatureCard", expandedFeatureCard)
+            .putString("npuSteps", editNpuSteps.text.toString())
+            .putString("npuCfg", editNpuCfg.text.toString())
+            .putString("npuDenoise", editNpuDenoise.text.toString())
+            .putBoolean("npuOnlyMasked", chkNpuOnlyMasked.isChecked)
             .apply()
     }
 
@@ -1729,11 +1852,12 @@ class MainActivity : Activity() {
         loraFile?.name?.contains("lcm", ignoreCase = true) == true
 
     private fun applyLcmSettings() {
-        spinSampler.setSelection(samplers.indexOfFirst { it.label == "LCM" })
+        spinSampler.setSelection(samplers.indexOfFirst { it.label == "LCM" }.coerceAtLeast(0))
         spinScheduler.setSelection(schedulers.indexOfFirst { it.label == "LCM" }.coerceAtLeast(0))
-        editSteps.setText("8")
-        editCfg.setText("1.6")
-        editLoraStrength.setText("0.9")
+        editSteps.setText("6")
+        editCfg.setText("1.2")
+        editLoraStrength.setText("0.95")
+        chkFastVae.isChecked = true
     }
 
     private fun applyNormalSettings() {
@@ -1754,6 +1878,7 @@ class MainActivity : Activity() {
      * model/LoRA, and normal settings with one. Returns true if a dialog was shown.
      */
     private fun warnOnSettingsMismatch(run: () -> Unit): Boolean {
+        if (activeEngine == "npu") return false
         val lcmSampler = (spinSampler.selectedItem as Choice).label == "LCM"
         val steps = editSteps.text.toString().toIntOrNull() ?: 20
         val cfg = editCfg.text.toString().toFloatOrNull() ?: 7f
@@ -1906,6 +2031,7 @@ class MainActivity : Activity() {
         if (mode == 3) { createVideo(); return }
         if (mode != 0) { create(); return }
         if (busy) return
+        if (activeEngine == "npu") { generateViaNpuInpaint(); return }
         if (loadedModelName == null) {
             if (modelFile != null) {
                 txtStatus.text = "Model not loaded yet — loading ${modelFile!!.name}…"
@@ -2523,6 +2649,7 @@ class MainActivity : Activity() {
     private fun create() {
         hideKeyboardAndFocus()
         if (busy) return
+        if (activeEngine == "npu") { createViaNpu(); return }
         if (loadedModelName == null) {
             if (modelFile != null) loadModel() else showDownloadModelDialog()
             return
@@ -2885,7 +3012,7 @@ class MainActivity : Activity() {
         emptySourceOverlay.visibility = if (mode != 2 && !hasSrc) View.VISIBLE else View.GONE
         rowSourceQuickActions.visibility = if (mode != 2 && hasSrc) View.VISIBLE else View.GONE
         btnChangeSource.visibility = if (mode != 2 && hasSrc) View.VISIBLE else View.GONE
-        val ready = loaded && (mode == 2 || hasSrc)
+        val ready = (loaded || activeEngine == "npu") && (mode == 2 || hasSrc)
         btnGenerate.isEnabled = !busy
         btnGenerate.alpha = if (!busy && ready) 1f else 0.55f
         btnCancel.visibility = if (busy) View.VISIBLE else View.GONE
@@ -2903,14 +3030,16 @@ class MainActivity : Activity() {
         btnTabCreate.isEnabled = !busy
         if (mode == 1) canvas.previewHint = "Tap Source Image to choose a photo"
         if (mode == 2) canvas.previewHint = "Type a prompt and tap Create"
-        btnCancel.isEnabled = busy && (loaded || downloadingModel)
+        btnCancel.isEnabled = busy && (loaded || downloadingModel || downloadingNpu || activeEngine == "npu")
         btnSettingsCancel.isEnabled = btnCancel.isEnabled
         btnSettingsCancel.visibility = if (busy) View.VISIBLE else View.GONE
         refreshQuickModelBar()
+        refreshHardwareStatusUi()
         val dlBtns = listOf(
             R.id.btnDlAbsReal, R.id.btnDlRv6, R.id.btnDlRv51, R.id.btnDlDelib,
             R.id.btnDlLora, R.id.btnDlMotion, R.id.btnDlDescribe, R.id.btnDlTurnip,
-            R.id.btnDlSam, R.id.btnDlRmbg, R.id.btnDlLama, R.id.btnDlDetailer, R.id.btnDlUpscaler, R.id.btnDlOpenPose
+            R.id.btnDlSam, R.id.btnDlRmbg, R.id.btnDlLama, R.id.btnDlDetailer, R.id.btnDlUpscaler, R.id.btnDlOpenPose,
+            R.id.btnNpuDlRvHyper, R.id.btnNpuDlAbsReal, R.id.btnNpuDlRealisian, R.id.btnNpuDlMnn
         )
         btnAutoMask.isEnabled = !busy && hasSrc
         btnRemoveBg.isEnabled = !busy && (hasSrc || currentResult() != null)
@@ -3468,7 +3597,11 @@ class MainActivity : Activity() {
     private fun showSettingsScreen(show: Boolean) {
         screenSettings.visibility = if (show) View.VISIBLE else View.GONE
         screenHome.visibility = if (show) View.GONE else View.VISIBLE
-        if (show) refreshMobileUploadSlots()
+        if (show) {
+            refreshMobileUploadSlots()
+            applyFeatureCardExpansion()
+            refreshHardwareStatusUi()
+        }
         if (!show) savePrefs()
         updateUi()
     }
@@ -3940,6 +4073,78 @@ class MainActivity : Activity() {
                 "⬇ Auto-Download: Mesa Turnip Adreno Driver v26 R8 (3.3 MB)"
             setBackgroundResource(if (installed != null) R.drawable.bg_mage_chip_active else R.drawable.bg_mage_btn_secondary)
         }
+
+        // Update 5 Feature Card Status Badges + Honor NPU .zip buttons
+        val hasSdBase = modelFile != null || ModelStore.library(this).isNotEmpty()
+        val hasLcm = findLcmLoraFile() != null
+        findViewById<TextView>(R.id.txtBadgeFeatSd).text = when {
+            loadedModelName != null -> "✓ Loaded: ${shortModelLabel(loadedModelName!!)} · LCM: ${if (hasLcm) "Ready" else "Not set"}"
+            hasSdBase -> "✓ Checkpoint Ready · LCM: ${if (hasLcm) "Ready" else "Optional"}"
+            else -> "Not downloaded · Tap to get SD 1.5 Inpaint & LCM"
+        }
+        val npuSpecs = LocalDreamNpuEngine.catalog()
+        val installedNpuCount = npuSpecs.count { LocalDreamNpuEngine.isInstalled(this, it) }
+        val selNpuSpec = activeNpuSpec()
+        findViewById<TextView>(R.id.txtBadgeFeatNpu).text = when {
+            activeEngine == "npu" && LocalDreamNpuEngine.isInstalled(this, selNpuSpec) ->
+                "⚡ ACTIVE: ${selNpuSpec.title} ($installedNpuCount .zip ready)"
+            installedNpuCount > 0 -> "✓ $installedNpuCount .zip ready (${selNpuSpec.title})"
+            else -> "Snapdragon ${LocalDreamNpuEngine.getSocModel()} · Tap to get NPU .zip"
+        }
+        findViewById<TextView>(R.id.txtBadgeFeatLama).text = if (lamaOk) "✓ Ready (1-3s no-prompt erase)" else "Not downloaded (198 MB ONNX)"
+        findViewById<TextView>(R.id.txtBadgeFeatSam).text =
+            "SlimSAM: ${if (samOk) "✓" else "13 MB"} · Remove BG: ${if (rmbgOk) "✓" else "109 MB"}"
+        findViewById<TextView>(R.id.txtBadgeFeatAddons).text =
+            "Face/Hand: ${if (detOk) "✓" else "12 MB"} · Up2x: ${if (upOk) "✓" else "64 MB"} · Pose: ${if (poseOk) "✓" else "689 MB"}"
+
+        val btnIdMap = listOf(
+            "rv_hyper_npu" to R.id.btnNpuDlRvHyper,
+            "abs_reality_npu" to R.id.btnNpuDlAbsReal,
+            "realisian_v6_npu" to R.id.btnNpuDlRealisian,
+            "abs_reality_mnn" to R.id.btnNpuDlMnn,
+        )
+        for ((id, btnId) in btnIdMap) {
+            val spec = npuSpecs.first { it.id == id }
+            val installed = LocalDreamNpuEngine.isInstalled(this, spec)
+            val part = LocalDreamNpuEngine.partBytes(this, spec)
+            val isSel = selectedNpuModelId == spec.id
+            findViewById<Button>(btnId).apply {
+                text = when {
+                    installed && isSel -> "✓ Selected & Ready: ${spec.title}"
+                    installed -> "✓ Ready (Tap to Select): ${spec.title}"
+                    part > 1024 * 1024 -> "⏯ Resume ${spec.title} (${ModelStore.gb(part)} saved)"
+                    else -> "⬇ Get ${spec.title} (${spec.subtitle.substringAfterLast("·").trim()})"
+                }
+                setBackgroundResource(
+                    when {
+                        installed && isSel -> R.drawable.bg_mage_chip_active
+                        installed -> R.drawable.bg_mage_btn_secondary
+                        spec.id == "rv_hyper_npu" -> R.drawable.bg_mage_btn_primary
+                        else -> R.drawable.bg_mage_btn_secondary
+                    }
+                )
+                setTextColor(
+                    when {
+                        !installed && spec.id == "rv_hyper_npu" -> 0xFFFFFFFF.toInt()
+                        installed && isSel -> 0xFF9D174D.toInt()
+                        else -> 0xFF18204E.toInt()
+                    }
+                )
+            }
+        }
+        val npuSelInstalled = LocalDreamNpuEngine.isInstalled(this, selNpuSpec)
+        btnUseNpuEngine.text = if (activeEngine == "npu") "✓ NPU Engine Active" else "⚡ Activate NPU"
+        btnUseNpuEngine.setBackgroundResource(if (activeEngine == "npu") R.drawable.bg_mage_chip_active else R.drawable.bg_mage_btn_primary)
+        btnUseNpuEngine.setTextColor(if (activeEngine == "npu") 0xFF9D174D.toInt() else 0xFFFFFFFF.toInt())
+        btnNpuWarmup.isEnabled = !busy && npuSelInstalled
+        btnNpuDelete.isEnabled = !busy && npuSelInstalled
+        val npuLogs = LocalDreamNpuEngine.recentLog()
+        if (npuLogs.isNotBlank()) {
+            txtNpuLogPreview.visibility = View.VISIBLE
+            txtNpuLogPreview.text = npuLogs.lines().takeLast(4).joinToString("\n")
+        } else {
+            txtNpuLogPreview.visibility = View.GONE
+        }
     }
 
     private fun findLcmLoraFile(): File? {
@@ -3948,6 +4153,165 @@ class MainActivity : Activity() {
         return ModelStore.dir(this, "loras").listFiles()?.firstOrNull {
             it.isFile && it.name.contains("lcm", ignoreCase = true) && it.length() > 1_000_000L
         }
+    }
+
+    private fun activeNpuSpec(): LocalDreamNpuEngine.NpuModelSpec =
+        LocalDreamNpuEngine.findSpec(selectedNpuModelId)
+            ?: LocalDreamNpuEngine.firstInstalledSpec(this)
+            ?: LocalDreamNpuEngine.catalog().first()
+
+    private fun toggleFeatureCard(index: Int) {
+        expandedFeatureCard = if (expandedFeatureCard == index) -1 else index
+        applyFeatureCardExpansion()
+        savePrefs()
+    }
+
+    private fun applyFeatureCardExpansion() {
+        val bodies = listOf(
+            R.id.bodyFeatSdInpaint to R.id.arrowFeatSd,
+            R.id.bodyFeatNpuZip to R.id.arrowFeatNpu,
+            R.id.bodyFeatLama to R.id.arrowFeatLama,
+            R.id.bodyFeatSamRmbg to R.id.arrowFeatSam,
+            R.id.bodyFeatAddons to R.id.arrowFeatAddons,
+        )
+        bodies.forEachIndexed { i, (bodyId, arrowId) ->
+            val open = expandedFeatureCard == i
+            findViewById<View>(bodyId).visibility = if (open) View.VISIBLE else View.GONE
+            findViewById<TextView>(arrowId).text = if (open) "▾" else "▸"
+        }
+    }
+
+    private fun applySmartDefaultsIfNeeded() {
+        if (prefs.getBoolean("v25SpeedDefaultsApplied", false)) return
+        chkFastVae.isChecked = true
+        spinArea.setSelection(0) // Only masked
+        if (detectedVulkanName.isNotEmpty() && spinCompute.selectedItemPosition == 0) {
+            spinCompute.setSelection(1) // GPU (Vulkan)
+        }
+        val (ramGb, _) = LocalDreamNpuEngine.getDeviceRamGb(this)
+        if (ramGb in 1.0..9.5 && spinWeights.selectedItemPosition == 0) {
+            spinWeights.setSelection(2) // Q8_0 (less RAM)
+        }
+        if (turboTier == 0 && turboEnabled) turboTier = 2
+        if (turboTier > 0) {
+            setTurboTier(turboTier, fromUser = false)
+        }
+        prefs.edit().putBoolean("v25SpeedDefaultsApplied", true).apply()
+        savePrefs()
+        appendLog("Auto-tuned v25 speed defaults: Compute=${(spinCompute.selectedItem as Choice).label}, FastVAE=${chkFastVae.isChecked}, Weights=${(spinWeights.selectedItem as Choice).label}")
+    }
+
+    private fun applySmartAutoOptimize(fromUser: Boolean) {
+        if (detectedVulkanName.isNotEmpty()) {
+            spinCompute.setSelection(1) // GPU (Vulkan)
+        }
+        chkFastVae.isChecked = true
+        chkFlash.isChecked = true
+        chkTiling.isChecked = true
+        spinArea.setSelection(0) // Only masked
+        val (ramGb, _) = LocalDreamNpuEngine.getDeviceRamGb(this)
+        if (ramGb in 1.0..9.5) {
+            spinWeights.setSelection(2) // Q8_0
+        }
+        if (activeEngine == "sdcpp" && turboTier == 0) {
+            setTurboTier(2, fromUser = false) // Turbo Crisp 512px · 6st
+        } else {
+            savePrefs()
+            updateUi()
+        }
+        refreshHardwareStatusUi()
+        if (fromUser) {
+            val needReload = loadedModelName != null && (loadedBackend == "cpu" && detectedVulkanName.isNotEmpty() || !loadedWithTae)
+            val msg = if (needReload)
+                "⚡ Auto-Optimized! Tap Load/Switch on Home to apply Vulkan GPU & Fast VAE."
+            else
+                "⚡ Auto-Optimized: ${(spinCompute.selectedItem as Choice).label} + Fast VAE ON!"
+            toast(msg)
+            txtSettingsStatus.text = msg
+        }
+    }
+
+    private fun refreshHardwareStatusUi() {
+        if (!::txtDeviceHardware.isInitialized) return
+        val hwSummary = LocalDreamNpuEngine.getDeviceSummary(this)
+        val vkText = if (detectedVulkanName.isNotEmpty()) "Vulkan GPU: $detectedVulkanName" else "Vulkan GPU: Not found (CPU)"
+        val binText = if (LocalDreamNpuEngine.isBinaryBundled(this)) "QNN Binary ✓" else "QNN Binary pending CI"
+        txtDeviceHardware.text = "$hwSummary\n$vkText · $binText"
+        txtNpuDeviceInfo.text =
+            "Single .zip engine (CLIP + UNet + VAE Encoder/Decoder bundled). Detected: ${LocalDreamNpuEngine.getSocModel()} (${LocalDreamNpuEngine.getChipsetSuffix() ?: "CPU/MNN"}). Select a model below:"
+
+        val computeLabel = (spinCompute.selectedItem as? Choice)?.label ?: "CPU"
+        val computeShort = when (spinCompute.selectedItemPosition) {
+            1 -> "GPU (Vulkan)"
+            2 -> "GPU+CPU VAE"
+            3 -> "GPU Diff Only"
+            else -> "CPU"
+        }
+        val fastVaeStr = if (chkFastVae.isChecked) "ON" else "OFF"
+        val weightsShort = ((spinWeights.selectedItem as? Choice)?.label ?: "F16").substringBefore(" ")
+        val turboStr = when (turboTier) {
+            1 -> "⚡ Turbo Ultra (384px·5st)"
+            2 -> "✨ Turbo Crisp (512px·6st)"
+            else -> "Quality (Off)"
+        }
+        val engLabel = if (activeEngine == "npu") "⚡ Honor NPU .zip" else "🎨 SD.cpp Pro"
+        txtHardwareStatus.text =
+            "Engine: $engLabel · Compute: $computeLabel · Fast VAE: $fastVaeStr · Weights: $weightsShort"
+        txtCard1ComputeSummary.text = "$computeShort · Fast VAE: $fastVaeStr · $weightsShort · $turboStr"
+
+        txtEngineChip.text = if (activeEngine == "npu") {
+            "NPU ${LocalDreamNpuEngine.getSocModel()}"
+        } else {
+            val gpuTag = if (spinCompute.selectedItemPosition == 0) "CPU" else "Vulkan"
+            val vaeTag = if (chkFastVae.isChecked) "FastVAE" else "FullVAE"
+            "$gpuTag · $vaeTag"
+        }
+
+        val isNpu = activeEngine == "npu"
+        btnEngineSdcpp.setBackgroundResource(if (!isNpu) R.drawable.bg_mage_pill_active else R.drawable.bg_mage_pill_inactive)
+        btnEngineSdcpp.setTextColor(if (!isNpu) 0xFFFFFFFF.toInt() else 0xFF5B4B8A.toInt())
+        btnEngineNpu.setBackgroundResource(if (isNpu) R.drawable.bg_mage_pill_active else R.drawable.bg_mage_pill_inactive)
+        btnEngineNpu.setTextColor(if (isNpu) 0xFFFFFFFF.toInt() else 0xFF5B4B8A.toInt())
+
+        btnSetEngineSdcpp.setBackgroundResource(if (!isNpu) R.drawable.bg_mage_pill_active else R.drawable.bg_mage_pill_inactive)
+        btnSetEngineSdcpp.setTextColor(if (!isNpu) 0xFFFFFFFF.toInt() else 0xFF5B4B8A.toInt())
+        btnSetEngineNpu.setBackgroundResource(if (isNpu) R.drawable.bg_mage_pill_active else R.drawable.bg_mage_pill_inactive)
+        btnSetEngineNpu.setTextColor(if (isNpu) 0xFFFFFFFF.toInt() else 0xFF5B4B8A.toInt())
+    }
+
+    private fun switchEngine(target: String, fromUser: Boolean) {
+        if (target == activeEngine) {
+            if (fromUser && target == "npu" && LocalDreamNpuEngine.firstInstalledSpec(this) == null) {
+                expandedFeatureCard = 1
+                showSettingsScreen(true)
+                toast("Download an Honor NPU .zip model from Card 2 first")
+            }
+            return
+        }
+        activeEngine = target
+        if (target == "npu") {
+            if (loadedModelName != null) {
+                SdNative.freeModel()
+                loadedModelName = null
+                openPoseLoaded = false
+                appendLog("Freed SD.cpp RAM before switching to Honor NPU .zip engine.")
+            }
+            if (fromUser) {
+                val installed = LocalDreamNpuEngine.firstInstalledSpec(this)
+                if (installed == null) {
+                    toast("⚡ NPU Engine selected — tap Card 2 in Settings to get a .zip model (~959 MB)")
+                    expandedFeatureCard = 1
+                    showSettingsScreen(true)
+                } else {
+                    toast("⚡ Switched to Honor NPU .zip (${installed.title})")
+                }
+            }
+        } else {
+            LocalDreamNpuEngine.unload()
+            if (fromUser) toast("🎨 Switched to SD.cpp Pro Engine")
+        }
+        savePrefs()
+        updateUi()
     }
 
     private fun shortModelLabel(fileName: String): String = when {
@@ -3959,10 +4323,37 @@ class MainActivity : Activity() {
     }
 
     private fun refreshQuickModelBar() {
+        if (activeEngine == "npu") {
+            val spec = activeNpuSpec()
+            val ready = LocalDreamNpuEngine.isInstalled(this, spec)
+            val stepsTxt = editNpuSteps.text.toString().ifBlank { "10" }
+            val tag = if (spec.isNpu) "NPU" else "MNN"
+            txtModelQuick.text = if (ready) {
+                "⚡ ${spec.title.substringBefore(" (")} · ${stepsTxt}st · $tag"
+            } else {
+                "⚡ No NPU .zip installed · Tap Get .zip"
+            }
+            txtModelQuick.setTextColor(if (ready) 0xFF0F766E.toInt() else 0xFF9D174D.toInt())
+            btnQuickLoad.isEnabled = !busy
+            if (ready) {
+                btnQuickLoad.text = "Warm"
+                btnQuickLoad.setBackgroundResource(R.drawable.bg_mage_chip)
+                btnQuickLoad.setTextColor(0xFF0F766E.toInt())
+            } else {
+                btnQuickLoad.text = "Get .zip"
+                btnQuickLoad.setBackgroundResource(R.drawable.bg_mage_btn_primary)
+                btnQuickLoad.setTextColor(0xFFFFFFFF.toInt())
+            }
+            return
+        }
         val loaded = loadedModelName != null
         val stepsTxt = editSteps.text.toString().ifBlank { "20" }
         val devTxt = if (loadedBackend == "cpu") "CPU" else "GPU"
-        val modeTag = if (turboEnabled) "Turbo ${stepsTxt}st" else "${stepsTxt}st"
+        val modeTag = when (turboTier) {
+            1 -> "Ultra ${stepsTxt}st"
+            2 -> "Crisp ${stepsTxt}st"
+            else -> "${stepsTxt}st"
+        }
         txtModelQuick.text = when {
             loaded -> "✓ ${shortModelLabel(loadedModelName!!)} · $modeTag · $devTxt"
             modelFile != null -> "⚠ ${shortModelLabel(modelFile!!.name)} (Tap Load)"
@@ -3997,6 +4388,15 @@ class MainActivity : Activity() {
 
     private fun onQuickLoadClicked() {
         if (busy) return
+        if (activeEngine == "npu") {
+            val spec = activeNpuSpec()
+            if (LocalDreamNpuEngine.isInstalled(this, spec)) warmupSelectedNpuServer()
+            else {
+                expandedFeatureCard = 1
+                showSettingsScreen(true)
+            }
+            return
+        }
         when {
             modelFile == null -> showDownloadModelDialog()
             loadedModelName == null -> loadModel()
@@ -4073,98 +4473,525 @@ class MainActivity : Activity() {
     }
 
     private fun refreshTurboUi() {
-        val hasLcm = findLcmLoraFile() != null
         btnTurbo.isEnabled = !busy
         chkTurbo.isEnabled = !busy
         syncingTurbo = true
-        chkTurbo.isChecked = turboEnabled
+        chkTurbo.isChecked = turboTier > 0
         syncingTurbo = false
-        if (turboEnabled) {
-            btnTurbo.text = if (hasLcm) "⚡ Turbo 8st" else "⚡ Turbo 10st"
+        if (activeEngine == "npu") {
+            val st = editNpuSteps.text.toString().ifBlank { "10" }
+            btnTurbo.text = "⚡ NPU ${st}st"
             btnTurbo.setBackgroundResource(R.drawable.bg_mage_pill_active)
             btnTurbo.setTextColor(0xFFFFFFFF.toInt())
         } else {
-            btnTurbo.text = "⚡ Turbo: OFF"
-            btnTurbo.setBackgroundResource(R.drawable.bg_mage_chip)
-            btnTurbo.setTextColor(0xFFBE185D.toInt())
+            when (turboTier) {
+                1 -> {
+                    btnTurbo.text = "⚡ Ultra 5st"
+                    btnTurbo.setBackgroundResource(R.drawable.bg_mage_pill_active)
+                    btnTurbo.setTextColor(0xFFFFFFFF.toInt())
+                }
+                2 -> {
+                    btnTurbo.text = "✨ Crisp 6st"
+                    btnTurbo.setBackgroundResource(R.drawable.bg_mage_pill_active)
+                    btnTurbo.setTextColor(0xFFFFFFFF.toInt())
+                }
+                else -> {
+                    btnTurbo.text = "⚡ Turbo: OFF"
+                    btnTurbo.setBackgroundResource(R.drawable.bg_mage_chip)
+                    btnTurbo.setTextColor(0xFFBE185D.toInt())
+                }
+            }
+        }
+        if (::btnCardTurboUltra.isInitialized) {
+            val list = listOf(btnCardTurboOff to 0, btnCardTurboUltra to 1, btnCardTurboCrisp to 2)
+            for ((b, t) in list) {
+                val active = turboTier == t
+                b.setBackgroundResource(if (active) R.drawable.bg_mage_pill_active else R.drawable.bg_mage_chip)
+                b.setTextColor(if (active) 0xFFFFFFFF.toInt() else 0xFF18204E.toInt())
+            }
         }
     }
 
-    private fun toggleTurbo(fromUser: Boolean) {
-        if (!turboEnabled) {
-            // Backup current Quality settings before switching into Turbo
-            prefs.edit()
-                .putString("preTurboSteps", editSteps.text.toString())
-                .putString("preTurboCfg", editCfg.text.toString())
-                .putInt("preTurboSampler", spinSampler.selectedItemPosition)
-                .putInt("preTurboScheduler", spinScheduler.selectedItemPosition)
-                .putInt("preTurboSize", spinSize.selectedItemPosition)
-                .putBoolean("preTurboFastVae", chkFastVae.isChecked)
-                .putBoolean("preTurboFlash", chkFlash.isChecked)
-                .putString("preTurboLoraPath", loraFile?.absolutePath ?: "")
-                .putString("preTurboLoraStrength", editLoraStrength.text.toString())
-                .apply()
+    private fun showTurboModeDialog() {
+        if (activeEngine == "npu") {
+            val items = arrayOf(
+                "⚡ NPU Fast (10 steps · CFG 2.0 · Denoise 0.85)",
+                "✨ NPU Quality (20 steps · CFG 5.0 · Denoise 0.85)"
+            )
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Honor NPU .zip Speed")
+                .setItems(items) { _, which ->
+                    if (which == 0) {
+                        editNpuSteps.setText("10"); editNpuCfg.setText("2.0"); editNpuDenoise.setText("0.85")
+                    } else {
+                        editNpuSteps.setText("20"); editNpuCfg.setText("5.0"); editNpuDenoise.setText("0.85")
+                    }
+                    savePrefs(); updateUi()
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+            return
+        }
+        val items = arrayOf(
+            "⚡ Turbo Ultra (384px · 5 steps · CFG 1.0 · Fastest)",
+            "✨ Turbo Crisp (512px · 6 steps · CFG 1.2 · Sharp)",
+            "🎯 Quality Mode (Off — Restore normal settings)"
+        )
+        val curSel = when (turboTier) { 1 -> 0; 2 -> 1; else -> 2 }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Select Mask+Prompt Speed Mode")
+            .setSingleChoiceItems(items, curSel) { dlg, which ->
+                dlg.dismiss()
+                val newTier = when (which) { 0 -> 1; 1 -> 2; else -> 0 }
+                setTurboTier(newTier, fromUser = true)
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
 
+    private fun setTurboTier(tier: Int, fromUser: Boolean) {
+        val target = tier.coerceIn(0, 2)
+        if (target > 0) {
+            if (turboTier == 0) {
+                prefs.edit()
+                    .putString("preTurboSteps", editSteps.text.toString())
+                    .putString("preTurboCfg", editCfg.text.toString())
+                    .putInt("preTurboSampler", spinSampler.selectedItemPosition)
+                    .putInt("preTurboScheduler", spinScheduler.selectedItemPosition)
+                    .putInt("preTurboSize", spinSize.selectedItemPosition)
+                    .putBoolean("preTurboFastVae", chkFastVae.isChecked)
+                    .putBoolean("preTurboFlash", chkFlash.isChecked)
+                    .putString("preTurboLoraPath", loraFile?.absolutePath ?: "")
+                    .putString("preTurboLoraStrength", editLoraStrength.text.toString())
+                    .apply()
+            }
+            turboTier = target
             turboEnabled = true
             val lcm = findLcmLoraFile()
-            val size512 = sizes.indexOfFirst { it.value == 512 }.coerceAtLeast(0)
+            val px = if (target == 1) 384 else 512
+            val sizeIdx = sizes.indexOfFirst { it.value == px }.coerceAtLeast(0)
             chkFlash.isChecked = true
-            spinSize.setSelection(size512)
+            chkFastVae.isChecked = true
+            spinArea.setSelection(0) // Only masked
+            spinSize.setSelection(sizeIdx)
+            if (detectedVulkanName.isNotEmpty() && spinCompute.selectedItemPosition == 0) {
+                spinCompute.setSelection(1) // GPU Vulkan
+            }
 
             if (lcm != null) {
                 loraFile = lcm
-                editLoraStrength.setText("0.9")
-                val lcmSampler = samplers.indexOfFirst { it.label == "LCM" }.coerceAtLeast(0)
-                val lcmSched = schedulers.indexOfFirst { it.label == "LCM" }.coerceAtLeast(0)
-                spinSampler.setSelection(lcmSampler)
-                spinScheduler.setSelection(lcmSched)
-                editSteps.setText("8")
-                editCfg.setText("1.6")
+                editLoraStrength.setText(if (target == 1) "1.0" else "0.95")
+                spinSampler.setSelection(samplers.indexOfFirst { it.label == "LCM" }.coerceAtLeast(0))
+                spinScheduler.setSelection(schedulers.indexOfFirst { it.label == "LCM" }.coerceAtLeast(0))
+                if (target == 1) {
+                    editSteps.setText("5")
+                    editCfg.setText("1.0")
+                } else {
+                    editSteps.setText("6")
+                    editCfg.setText("1.2")
+                }
                 savePrefs()
                 updateUi()
-                txtStatus.text = "⚡ Turbo ON: LCM LoRA · 8 steps · CFG 1.6 · 512px"
-                appendLog("Turbo ON: LCM LoRA @ 0.9, 8 steps, CFG 1.6, 512px.")
-                if (fromUser) toast("⚡ Turbo ON (8 steps · CFG 1.6 · 512px)")
+                val label = if (target == 1) "⚡ Turbo Ultra: 384px · 5 steps · CFG 1.0 · Fast VAE"
+                else "✨ Turbo Crisp: 512px · 6 steps · CFG 1.2 · Fast VAE"
+                txtStatus.text = label
+                appendLog(label)
+                if (fromUser) toast(label)
             } else {
                 spinSampler.setSelection(0) // Euler a
                 spinScheduler.setSelection(2) // Karras
-                editSteps.setText("10")
-                editCfg.setText("6.0")
+                editSteps.setText(if (target == 1) "7" else "9")
+                editCfg.setText(if (target == 1) "5.0" else "5.5")
                 savePrefs()
                 updateUi()
-                txtStatus.text = "⚡ Turbo ON: 10 steps · 512px (~2x faster)"
-                appendLog("Turbo ON: 10 steps, CFG 6.0, 512px.")
+                val label = if (target == 1) "⚡ Turbo Ultra: 384px · 7st (Download LCM LoRA for 5st)"
+                else "✨ Turbo Crisp: 512px · 9st (Download LCM LoRA for 6st)"
+                txtStatus.text = label
+                appendLog(label)
                 if (fromUser && !isFinishing && !isDestroyed) {
                     android.app.AlertDialog.Builder(this)
-                        .setTitle("⚡ Turbo Mode ON (10 Steps · 512px)")
-                        .setMessage(
-                            "2x Faster Turbo is active right now!\n\n" +
-                            "Want 8-Step LCM Turbo? Download LCM LoRA (128 MB) once."
-                        )
+                        .setTitle(if (target == 1) "⚡ Turbo Ultra (384px)" else "✨ Turbo Crisp (512px)")
+                        .setMessage("Turbo applied! For maximum 5-6 step speed, download LCM LoRA (128 MB) once.")
                         .setPositiveButton("Download LCM LoRA (128 MB)") { _, _ ->
                             confirmDownloadSpec(ModelDownloader.lcmLora)
                         }
-                        .setNegativeButton("Use 10-Step Turbo", null)
+                        .setNegativeButton("Continue Now", null)
                         .show()
                 }
             }
         } else {
+            turboTier = 0
             turboEnabled = false
             editSteps.setText(prefs.getString("preTurboSteps", "20"))
             editCfg.setText(prefs.getString("preTurboCfg", "7"))
             spinSampler.setSelection(prefs.getInt("preTurboSampler", 0).coerceIn(0, samplers.size - 1))
             spinScheduler.setSelection(prefs.getInt("preTurboScheduler", 2).coerceIn(0, schedulers.size - 1))
             spinSize.setSelection(prefs.getInt("preTurboSize", 1).coerceIn(0, sizes.size - 1))
-            chkFastVae.isChecked = prefs.getBoolean("preTurboFastVae", false)
+            chkFastVae.isChecked = prefs.getBoolean("preTurboFastVae", true)
             chkFlash.isChecked = prefs.getBoolean("preTurboFlash", true)
             val oldLora = prefs.getString("preTurboLoraPath", "") ?: ""
             loraFile = if (oldLora.isNotEmpty() && !oldLora.contains("lcm", ignoreCase = true) && File(oldLora).exists()) File(oldLora) else null
-            editLoraStrength.setText(prefs.getString("preTurboLoraStrength", "1.0"))
+            editLoraStrength.setText(prefs.getString("preTurboLoraStrength", "0.95"))
             savePrefs()
             updateUi()
             txtStatus.text = "Quality mode restored (Steps ${editSteps.text} · Size ${(spinSize.selectedItem as Choice).label})"
             appendLog("Turbo OFF: restored Quality settings.")
-            if (fromUser) toast("Turbo OFF · Quality mode restored")
+            if (fromUser) toast("Quality mode restored")
+        }
+    }
+
+    // ---------------------------------------------------------------- Honor X9c NPU .zip Engine Handlers
+
+    private fun onNpuModelClicked(specId: String) {
+        if (busy) return
+        val spec = LocalDreamNpuEngine.findSpec(specId) ?: return
+        if (LocalDreamNpuEngine.isInstalled(this, spec)) {
+            selectedNpuModelId = spec.id
+            editNpuSteps.setText(spec.defaultSteps.toString())
+            editNpuCfg.setText(spec.defaultCfg.toString())
+            activeEngine = "npu"
+            savePrefs()
+            updateUi()
+            toast("⚡ Selected & Activated: ${spec.title}")
+            return
+        }
+        val useMirror = chkUseMirror.isChecked
+        val part = LocalDreamNpuEngine.partBytes(this, spec)
+        val resumeNote = if (part > 1024 * 1024) "\n• Resuming from ${ModelStore.gb(part)}" else ""
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Download Honor NPU .zip Package")
+            .setMessage(
+                "Download & auto-extract ${spec.title}?\n\n" +
+                "• ${spec.subtitle}\n" +
+                "• Includes CLIP + UNet + VAE Encoder/Decoder in one .zip\n" +
+                "• Detected SoC: ${LocalDreamNpuEngine.getSocModel()}" +
+                resumeNote
+            )
+            .setPositiveButton("⬇ Download & Extract") { _, _ ->
+                startNpuZipDownload(spec, useMirror)
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun startNpuZipDownload(spec: LocalDreamNpuEngine.NpuModelSpec, useMirror: Boolean) {
+        if (busy) return
+        val token = ++downloadToken
+        downloadingNpu = true
+        downloadingModel = true
+        btnCancel.text = "Cancel"
+        setBusy(true, "Downloading ${spec.title}…")
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        appendLog("Downloading NPU .zip: ${spec.zipName}")
+
+        thread(name = "npu-zip-dl") {
+            try {
+                LocalDreamNpuEngine.downloadAndExtract(this, spec, useMirror) { stage, done, total ->
+                    ui.post { updateDownloadProgressUi(token, stage, done, total) }
+                }
+                ui.post {
+                    downloadToken++
+                    downloadingNpu = false
+                    downloadingModel = false
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    selectedNpuModelId = spec.id
+                    editNpuSteps.setText(spec.defaultSteps.toString())
+                    editNpuCfg.setText(spec.defaultCfg.toString())
+                    activeEngine = "npu"
+                    if (loadedModelName != null) {
+                        SdNative.freeModel()
+                        loadedModelName = null
+                    }
+                    savePrefs()
+                    setBusy(false, "⚡ Ready: ${spec.title} (NPU Engine Active)")
+                    appendLog("NPU .zip ready & active: ${spec.title}")
+                    toast("⚡ ${spec.title} ready! NPU Engine Activated.")
+                }
+            } catch (t: Throwable) {
+                ui.post {
+                    downloadToken++
+                    downloadingNpu = false
+                    downloadingModel = false
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    val msg = t.message ?: "NPU .zip download failed"
+                    setBusy(false, msg)
+                    appendLog("NPU .zip stopped: $msg")
+                    if (t is InterruptedException) toast(msg)
+                    else showDownloadErrorDialog("NPU .zip Failed", msg) {
+                        startNpuZipDownload(spec, useMirror)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun warmupSelectedNpuServer() {
+        if (busy) return
+        val spec = activeNpuSpec()
+        if (!LocalDreamNpuEngine.isInstalled(this, spec)) {
+            toast("Download an NPU .zip model in Card 2 first")
+            return
+        }
+        if (!LocalDreamNpuEngine.isBinaryBundled(this)) {
+            toast("NPU binary (libstable_diffusion_core.so) not bundled in this APK build")
+            return
+        }
+        if (loadedModelName != null) {
+            SdNative.freeModel()
+            loadedModelName = null
+        }
+        setBusy(true, "⚡ Loading ${spec.title} on NPU…")
+        thread(name = "npu-warmup") {
+            try {
+                LocalDreamNpuEngine.ensureServer(this, spec) { st ->
+                    ui.post { txtStatus.text = st; txtSettingsStatus.text = st }
+                }
+                ui.post {
+                    setBusy(false, "⚡ NPU Server Warm & Ready (${spec.title})")
+                    appendLog("NPU server warmed up: ${spec.title}")
+                    toast("⚡ Honor NPU Server Ready!")
+                }
+            } catch (t: Throwable) {
+                ui.post {
+                    setBusy(false, "NPU startup failed: ${t.message}")
+                    appendLog("NPU startup error: ${t.message}")
+                    toast("NPU startup error: ${t.message}")
+                }
+            }
+        }
+    }
+
+    private fun confirmDeleteNpuModel() {
+        val spec = activeNpuSpec()
+        if (!LocalDreamNpuEngine.isInstalled(this, spec)) return
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Delete NPU .zip Model?")
+            .setMessage("Delete ${spec.title} from app storage to free space?")
+            .setPositiveButton("Delete") { _, _ ->
+                LocalDreamNpuEngine.deleteModel(this, spec)
+                toast("Deleted ${spec.title}")
+                updateUi()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showNpuQuickPickerDialog() {
+        if (busy) return
+        val specs = LocalDreamNpuEngine.catalog()
+        val installed = specs.filter { LocalDreamNpuEngine.isInstalled(this, it) }
+        if (installed.isEmpty()) {
+            expandedFeatureCard = 1
+            showSettingsScreen(true)
+            toast("Select a .zip model in Card 2 to download")
+            return
+        }
+        val names = installed.map {
+            (if (it.id == selectedNpuModelId) "✓ " else "") + "${it.title} (${it.defaultSteps}st)"
+        }.toTypedArray()
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Select Active Honor NPU .zip")
+            .setItems(names) { _, which ->
+                val chosen = installed[which]
+                selectedNpuModelId = chosen.id
+                editNpuSteps.setText(chosen.defaultSteps.toString())
+                editNpuCfg.setText(chosen.defaultCfg.toString())
+                savePrefs()
+                updateUi()
+                toast("Selected ${chosen.title}")
+            }
+            .setNeutralButton("⚙ Card 2 Settings") { _, _ ->
+                expandedFeatureCard = 1
+                showSettingsScreen(true)
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
+    private fun generateViaNpuInpaint() {
+        if (!LocalDreamNpuEngine.isBinaryBundled(this)) {
+            toast("QNN NPU binary not bundled in this build; switch to SD.cpp Pro")
+            return
+        }
+        val spec = LocalDreamNpuEngine.firstInstalledSpec(this)?.let {
+            if (LocalDreamNpuEngine.isInstalled(this, activeNpuSpec())) activeNpuSpec() else it
+        } ?: run {
+            expandedFeatureCard = 1
+            showSettingsScreen(true)
+            toast("Download an NPU .zip model from Card 2 first (~959 MB)")
+            return
+        }
+        val image = canvas.image ?: run {
+            txtStatus.text = "Upload a Source Image first"
+            toast("Tap Source Image to add a photo first")
+            return
+        }
+        if (!canvas.hasMask()) {
+            txtStatus.text = "Paint mask over area to change first"
+            toast("Paint a mask on the image first, or switch to Direct Edit")
+            return
+        }
+        val mask = canvas.mask ?: return
+        canvas.showResult = false
+
+        val maskCopy = mask.copy(Bitmap.Config.ALPHA_8, false)
+        val expandedDress = DressStylePhysics.expandDressStylePhysics(
+            applyBodySizeLogic(editPrompt.text.toString(), true),
+            editNegative.text.toString()
+        )
+        val steps = (editNpuSteps.text.toString().toIntOrNull() ?: spec.defaultSteps).coerceIn(1, 50)
+        val cfg = (editNpuCfg.text.toString().toFloatOrNull() ?: spec.defaultCfg).coerceIn(1.0f, 15.0f)
+        val denoise = (editNpuDenoise.text.toString().toFloatOrNull() ?: 0.85f).coerceIn(0.05f, 0.98f)
+        var seed = editSeed.text.toString().toLongOrNull() ?: -1L
+        if (seed < 0) seed = Random.nextLong(0, Int.MAX_VALUE.toLong())
+        val onlyMasked = chkNpuOnlyMasked.isChecked
+        val blend = chkBlend.isChecked
+        val colorMatch = findViewById<CheckBox>(R.id.chkColorMatch).isChecked
+        val feather = 0.004f + 0.196f * (findViewById<SeekBar>(R.id.seekFeather).progress / 100f)
+
+        lastSeed = seed
+        batchSize = 1
+        stopRequested = false
+        btnCancel.text = "Cancel"
+        savePrefs()
+        autoSaved = false
+        setBusy(true, "⚡ Starting ${spec.title}…")
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val started = System.currentTimeMillis()
+        appendLog("NPU Inpaint: ${spec.zipName}, ${steps}st, CFG $cfg, denoise $denoise, onlyMasked=$onlyMasked, seed=$seed")
+
+        thread(name = "npu-inpaint") {
+            try {
+                var out = LocalDreamNpuEngine.inpaint(
+                    ctx = this,
+                    spec = spec,
+                    image = image,
+                    mask = maskCopy,
+                    prompt = expandedDress.prompt,
+                    negativePrompt = expandedDress.negative,
+                    steps = steps,
+                    cfg = cfg,
+                    strength = denoise,
+                    seed = seed,
+                    onlyMasked = onlyMasked,
+                    blend = blend,
+                    colorMatch = colorMatch,
+                    feather = feather,
+                ) { st -> ui.post { txtStatus.text = st; txtSettingsStatus.text = st } }
+
+                if (chkAutoDetailer.isChecked && loadedModelName != null) {
+                    val threads = editThreads.text.toString().toIntOrNull()?.coerceIn(1, 8) ?: 4
+                    val (fixed, nFixed) = AutoDetailer.refineFacesAndHands(
+                        this, out, expandedDress.prompt, expandedDress.negative, steps, cfg, seed,
+                        (spinSampler.selectedItem as Choice).value, (spinScheduler.selectedItem as Choice).value,
+                        -1, loraFile?.absolutePath, loraStrength(), threads, fixFaces = true, fixHands = true
+                    ) { st -> ui.post { txtStatus.text = st } }
+                    if (nFixed > 0 && fixed !== out) { out.recycle(); out = fixed }
+                    else if (fixed !== out) fixed.recycle()
+                }
+
+                val secs = (System.currentTimeMillis() - started) / 1000.0
+                ui.post {
+                    clearResults()
+                    results += out
+                    resultSeeds += seed
+                    recordRecentInpaint(out, seed, "NPU Inpaint", expandedDress.prompt)
+                    autoSaveIfHidden(listOf(out))
+                    showResultAt(0)
+                    scrollToOutputPreview()
+                    setBusy(false, "⚡ NPU Done in ${"%.1f".format(secs)}s")
+                    appendLog("NPU Inpaint finished in ${"%.1f".format(secs)}s")
+                }
+            } catch (t: Throwable) {
+                ui.post {
+                    setBusy(false, "NPU failed: ${t.message}")
+                    appendLog("NPU Inpaint error: ${t.message}")
+                    toast("NPU failed: ${t.message}")
+                }
+            } finally {
+                maskCopy.recycle()
+                ui.post { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+            }
+        }
+    }
+
+    private fun createViaNpu() {
+        if (!LocalDreamNpuEngine.isBinaryBundled(this)) {
+            toast("QNN NPU binary not bundled in this build; switch to SD.cpp Pro")
+            return
+        }
+        val spec = LocalDreamNpuEngine.firstInstalledSpec(this)?.let {
+            if (LocalDreamNpuEngine.isInstalled(this, activeNpuSpec())) activeNpuSpec() else it
+        } ?: run {
+            expandedFeatureCard = 1
+            showSettingsScreen(true)
+            toast("Download an NPU .zip model from Card 2 first (~959 MB)")
+            return
+        }
+        val textMode = mode == 2
+        val source = if (textMode) null else (stylizeSource ?: canvas.image ?: run {
+            toast("Tap Source Image to add a photo first"); return
+        })
+        val style = spinStyle.selectedItem as Style
+        val rawUserPrompt = editPrompt.text.toString().trim()
+        if (rawUserPrompt.isEmpty() && (textMode || style.tags.isEmpty())) {
+            toast(if (textMode) "Describe the image first" else "Pick a style or describe the result"); return
+        }
+        val userPrompt = applyBodySizeLogic(rawUserPrompt, !textMode && source != null)
+        val combinedRawPrompt = listOf(style.tags, userPrompt).filter { it.isNotEmpty() }.joinToString(", ")
+        val combinedRawNegative = listOf(editNegative.text.toString().trim(), style.negative)
+            .filter { it.isNotEmpty() }.joinToString(", ")
+        val expanded = DressStylePhysics.expandDressStylePhysics(combinedRawPrompt, combinedRawNegative)
+        val steps = (editNpuSteps.text.toString().toIntOrNull() ?: spec.defaultSteps).coerceIn(1, 50)
+        val cfg = (editNpuCfg.text.toString().toFloatOrNull() ?: spec.defaultCfg).coerceIn(1.0f, 15.0f)
+        val denoise = (editNpuDenoise.text.toString().toFloatOrNull() ?: 0.7f).coerceIn(0.05f, 0.98f)
+        var seed = editSeed.text.toString().toLongOrNull() ?: -1L
+        if (seed < 0) seed = Random.nextLong(0, Int.MAX_VALUE.toLong())
+
+        lastSeed = seed
+        batchSize = 1
+        stopRequested = false
+        btnCancel.text = "Cancel"
+        savePrefs()
+        autoSaved = false
+        setBusy(true, "⚡ Starting NPU ${if (textMode) "Text2Img" else "Direct Edit"}…")
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val started = System.currentTimeMillis()
+
+        thread(name = "npu-create") {
+            try {
+                val bmp = LocalDreamNpuEngine.generateImage(
+                    ctx = this,
+                    spec = spec,
+                    source = source,
+                    prompt = expanded.prompt,
+                    negativePrompt = expanded.negative,
+                    steps = steps,
+                    cfg = cfg,
+                    strength = denoise,
+                    seed = seed,
+                ) { st -> ui.post { txtStatus.text = st; txtSettingsStatus.text = st } }
+                val secs = (System.currentTimeMillis() - started) / 1000.0
+                ui.post {
+                    clearCreateResults()
+                    createResults += bmp
+                    createSeeds += seed
+                    val mLabel = if (mode == 2) "NPU Text2Img" else "NPU Img2Img"
+                    recordRecentInpaint(bmp, seed, mLabel, expanded.prompt)
+                    autoSaveIfHidden(listOf(bmp))
+                    showResultAt(0)
+                    scrollToOutputPreview()
+                    setBusy(false, "⚡ NPU Done in ${"%.1f".format(secs)}s")
+                }
+            } catch (t: Throwable) {
+                ui.post {
+                    setBusy(false, "NPU failed: ${t.message}")
+                    appendLog("NPU create error: ${t.message}")
+                    toast("NPU failed: ${t.message}")
+                }
+            } finally {
+                ui.post { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+            }
         }
     }
 
@@ -4295,19 +5122,21 @@ class MainActivity : Activity() {
                         }
                         "loras" -> {
                             loraFile = file
+                            turboTier = 2 // Turbo Crisp 512px · 6st
                             turboEnabled = true
                             val lcmIdx = samplers.indexOfFirst { it.label == "LCM" }
                             val lcmSched = schedulers.indexOfFirst { it.label == "LCM" }.coerceAtLeast(0)
                             if (lcmIdx >= 0) spinSampler.setSelection(lcmIdx)
                             spinScheduler.setSelection(lcmSched)
-                            editSteps.setText("8")
-                            editCfg.setText("1.6")
-                            editLoraStrength.setText("0.9")
+                            editSteps.setText("6")
+                            editCfg.setText("1.2")
+                            editLoraStrength.setText("0.95")
+                            chkFastVae.isChecked = true
                             spinSize.setSelection(sizes.indexOfFirst { it.value == 512 }.coerceAtLeast(0))
                             savePrefs()
-                            setBusy(false, "LCM LoRA ready · Turbo ON (8 steps · CFG 1.6)")
-                            appendLog("LCM LoRA installed: ${file.name}. Turbo ON: LCM, 8 steps, CFG 1.6, 512px.")
-                            toast("LCM LoRA ready! 8-Step Turbo active.")
+                            setBusy(false, "LCM LoRA ready · Turbo Crisp ON (6 steps · CFG 1.2)")
+                            appendLog("LCM LoRA installed: ${file.name}. Turbo Crisp ON: LCM, 6 steps, CFG 1.2, 512px, Fast VAE.")
+                            toast("LCM LoRA ready! 6-Step Turbo Crisp active.")
                         }
                         "motion" -> {
                             savePrefs()
