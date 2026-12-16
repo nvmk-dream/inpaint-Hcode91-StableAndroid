@@ -122,6 +122,7 @@ class MainActivity : Activity() {
     private lateinit var btnBrush: Button
     private lateinit var btnAutoMask: Button
     private lateinit var btnRemoveBg: Button
+    private lateinit var btnMagicEraser: Button
     private lateinit var btnPoseMode: Button
     private lateinit var btnPosePreset: Button
     private lateinit var btnFixDetail: Button
@@ -341,6 +342,7 @@ class MainActivity : Activity() {
         btnBrush = findViewById(R.id.btnBrush)
         btnAutoMask = findViewById(R.id.btnAutoMask)
         btnRemoveBg = findViewById(R.id.btnRemoveBg)
+        btnMagicEraser = findViewById(R.id.btnMagicEraser)
         btnPoseMode = findViewById(R.id.btnPoseMode)
         btnPosePreset = findViewById(R.id.btnPosePreset)
         btnFixDetail = findViewById(R.id.btnFixDetail)
@@ -683,6 +685,18 @@ class MainActivity : Activity() {
         }
         btnAutoMask.setOnClickListener { if (!busy && !restoringBlocks()) toggleAutoTapMask() }
         btnRemoveBg.setOnClickListener { if (!busy && !restoringBlocks()) startRemoveBackground() }
+        btnMagicEraser.setOnClickListener {
+            if (busy || restoringBlocks()) return@setOnClickListener
+            if (!canvas.hasMask()) {
+                toast("Paint over the object you want to erase first")
+                return@setOnClickListener
+            }
+            editPrompt.setText("clean background, empty space, seamless object removal, photorealistic background")
+            editNegative.setText("blurry, artifacts, deformed, residual object")
+            editStrength.setText("1.0")
+            toast("Magic Eraser prompt set! Tap Generate")
+            generate()
+        }
         btnPoseMode.setOnClickListener { if (!busy && !restoringBlocks()) togglePoseDragMode() }
         btnPosePreset.setOnClickListener { if (!busy && !restoringBlocks()) showPosePresetDialog() }
         btnFixDetail.setOnClickListener { if (!busy && !restoringBlocks()) runManualFaceHandFix() }
@@ -2896,6 +2910,7 @@ class MainActivity : Activity() {
         )
         btnAutoMask.isEnabled = !busy && hasSrc
         btnRemoveBg.isEnabled = !busy && (hasSrc || currentResult() != null)
+        btnMagicEraser.isEnabled = !busy && (hasSrc || currentResult() != null)
         btnPoseMode.isEnabled = !busy && hasSrc
         btnPosePreset.isEnabled = !busy && hasSrc
         btnAutoMask.text = if (canvas.tapSegmentMode) "🎯 Tap: ON" else "🎯 Auto Tap"

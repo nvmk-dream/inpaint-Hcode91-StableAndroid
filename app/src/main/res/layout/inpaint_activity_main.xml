@@ -435,6 +435,7 @@
 
                         <Button android:id="@+id/btnAutoMask" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="1.1" android:text="🎯 Auto Tap" android:textColor="#7C3AED" android:textStyle="bold" />
                         <Button android:id="@+id/btnRemoveBg" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="1.1" android:text="✂ Remove BG" android:textColor="#BE185D" android:textStyle="bold" />
+                        <Button android:id="@+id/btnMagicEraser" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="1.2" android:text="🪄 Magic Eraser" android:textColor="#BE185D" android:textStyle="bold" />
                         <Button android:id="@+id/btnPoseMode" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="0.9" android:text="🕺 Pose" android:textColor="#9333EA" android:textStyle="bold" />
                         <Button android:id="@+id/btnPosePreset" style="@style/InpaintToolBtn" android:layout_width="0dp" android:layout_weight="0.9" android:text="Pose ▾" android:textColor="#5B4B8A" />
                     </LinearLayout>
