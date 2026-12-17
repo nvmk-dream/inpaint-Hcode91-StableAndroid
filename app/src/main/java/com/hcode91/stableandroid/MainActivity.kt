@@ -4725,8 +4725,13 @@ class MainActivity : Activity() {
                     setBusy(false, msg)
                     appendLog("NPU .zip stopped: $msg")
                     if (t is InterruptedException) toast(msg)
-                    else showDownloadErrorDialog("NPU .zip Failed", msg) {
-                        startNpuZipDownload(spec, useMirror)
+                    else {
+                        val hint = if (LocalDreamNpuEngine.zipFile(this, spec).exists()) {
+                            "Downloaded .zip is already saved on device, so Retry will extract directly without re-downloading."
+                        } else null
+                        showDownloadErrorDialog("NPU .zip Failed", msg, hint) {
+                            startNpuZipDownload(spec, useMirror)
+                        }
                     }
                 }
             }
@@ -5059,6 +5064,17 @@ class MainActivity : Activity() {
 
     private fun updateDownloadProgressUi(token: Long, label: String, done: Long, total: Long) {
         if (token != downloadToken || !downloadingModel) return
+        if (total == 100L && label.startsWith("Extracting")) {
+            val pct100 = done.toInt().coerceIn(0, 100)
+            progress.isIndeterminate = false
+            progressSettings.isIndeterminate = false
+            progress.max = 100; progress.progress = pct100
+            progressSettings.max = 100; progressSettings.progress = pct100
+            txtStatus.text = label
+            txtSettingsStatus.text = label
+            WorkService.update(this, label, pct100, 100)
+            return
+        }
         val pct = if (total > 0) ((done * 1000L) / total).toInt().coerceIn(0, 1000) else 0
         progress.isIndeterminate = total <= 0
         progressSettings.isIndeterminate = total <= 0
@@ -5076,11 +5092,12 @@ class MainActivity : Activity() {
         WorkService.update(this, msg, pct, 1000)
     }
 
-    private fun showDownloadErrorDialog(title: String, msg: String, onRetry: () -> Unit) {
+    private fun showDownloadErrorDialog(title: String, msg: String, retryHint: String? = null, onRetry: () -> Unit) {
         if (isFinishing || isDestroyed) return
+        val hintText = retryHint ?: "Partial progress is saved (.part), so Retry will resume from where it stopped."
         android.app.AlertDialog.Builder(this)
             .setTitle(title)
-            .setMessage("$msg\n\nPartial progress is saved (.part), so Retry will resume from where it stopped.")
+            .setMessage("$msg\n\n$hintText")
             .setPositiveButton("Retry") { _, _ -> onRetry() }
             .setNegativeButton("Close", null)
             .show()

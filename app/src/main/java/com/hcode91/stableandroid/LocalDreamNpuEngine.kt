@@ -182,15 +182,30 @@ object LocalDreamNpuEngine {
     fun partBytes(ctx: Context, spec: NpuModelSpec): Long =
         partFile(ctx, spec).let { if (it.exists()) it.length() else 0L }
 
-    fun isInstalled(ctx: Context, spec: NpuModelSpec): Boolean {
+    fun missingRequiredFiles(ctx: Context, spec: NpuModelSpec): List<String> {
         val dir = modelDir(ctx, spec)
-        if (!dir.isDirectory) return false
+        if (!dir.isDirectory) return listOf("model folder")
+        val missing = mutableListOf<String>()
         val ext = if (spec.isNpu) ".bin" else ".mnn"
-        val hasClip = File(dir, "clip$ext").exists() || File(dir, "clip_v2$ext").exists()
-        val hasUnet = File(dir, "unet$ext").exists()
-        val hasDec = File(dir, "vae_decoder$ext").exists()
-        return hasClip && hasUnet && hasDec
+        val hasClip = listOf("clip_v2.mnn", "clip.mnn", "clip_v2.bin", "clip.bin").any {
+            File(dir, it).let { f -> f.isFile && f.length() > 1024L }
+        }
+        if (!hasClip) missing += "clip_v2.mnn"
+        val hasTok = File(dir, "tokenizer.json").let { it.isFile && it.length() > 1024L }
+        if (!hasTok) missing += "tokenizer.json"
+        val hasPosEmb = File(dir, "pos_emb.bin").let { it.isFile && it.length() > 1024L }
+        if (!hasPosEmb) missing += "pos_emb.bin"
+        val hasTokEmb = File(dir, "token_emb.bin").let { it.isFile && it.length() > 1024L }
+        if (!hasTokEmb) missing += "token_emb.bin"
+        val hasUnet = File(dir, "unet$ext").let { it.isFile && it.length() > 1024L }
+        if (!hasUnet) missing += "unet$ext"
+        val hasDec = File(dir, "vae_decoder$ext").let { it.isFile && it.length() > 1024L }
+        if (!hasDec) missing += "vae_decoder$ext"
+        return missing
     }
+
+    fun isInstalled(ctx: Context, spec: NpuModelSpec): Boolean =
+        missingRequiredFiles(ctx, spec).isEmpty()
 
     fun firstInstalledSpec(ctx: Context): NpuModelSpec? =
         catalog().firstOrNull { isInstalled(ctx, it) }
@@ -255,13 +270,14 @@ object LocalDreamNpuEngine {
             if (!ok) throw IllegalStateException("NPU .zip download failed: ${lastErr?.message}", lastErr)
         }
 
-        onProgress("Extracting NPU package…", 0L, 100L)
+        onProgress("Extracting NPU package… 0%", 0L, 100L)
         extractZipFlattened(zFile, dir) { pct ->
             onProgress("Extracting NPU package… $pct%", pct.toLong(), 100L)
         }
-        if (!isInstalled(ctx, spec)) {
+        val missing = missingRequiredFiles(ctx, spec)
+        if (missing.isNotEmpty()) {
             dir.deleteRecursively()
-            throw IOException("Extracted .zip is missing required NPU/MNN files")
+            throw IOException("Extracted .zip is missing required NPU/MNN files: ${missing.joinToString()}")
         }
         zFile.delete()
         pFile.delete()
@@ -349,19 +365,18 @@ object LocalDreamNpuEngine {
         if (temp.exists()) temp.deleteRecursively()
         temp.mkdirs()
         val zipSize = max(1L, zipFile.length())
-        var readApprox = 0L
+        var totalExpected = 0L
+        var writtenTotal = 0L
         var lastPct = -1
         try {
-            val names = mutableListOf<String>()
             ZipInputStream(BufferedInputStream(FileInputStream(zipFile))).use { zis ->
                 var e = zis.nextEntry
                 while (e != null) {
-                    if (!e.isDirectory) names += e.name.replace('\\', '/')
+                    if (!e.isDirectory && e.size > 0L) totalExpected += e.size
                     e = zis.nextEntry
                 }
             }
-            val firstSegs = names.mapNotNull { it.substringBefore('/', "").takeIf(String::isNotEmpty) }.toSet()
-            val stripPrefix = if (firstSegs.size == 1 && names.all { it.contains('/') }) "${firstSegs.first()}/" else ""
+            if (totalExpected <= 0L) totalExpected = (zipSize * 135L) / 100L
 
             val tempCanon = temp.canonicalPath
             ZipInputStream(BufferedInputStream(FileInputStream(zipFile))).use { zis ->
@@ -370,20 +385,20 @@ object LocalDreamNpuEngine {
                 while (e != null) {
                     if (downloadCancelled) throw InterruptedException("Extraction cancelled")
                     val raw = e.name.replace('\\', '/')
-                    val rel = if (stripPrefix.isNotEmpty() && raw.startsWith(stripPrefix)) raw.removePrefix(stripPrefix) else raw
-                    if (rel.isNotEmpty() && !e.isDirectory) {
-                        val outFile = File(temp, rel)
+                    val fileName = raw.substringAfterLast('/')
+                    if (!e.isDirectory && fileName.isNotEmpty() && !fileName.startsWith(".") && !raw.contains("__MACOSX")) {
+                        val outFile = File(temp, fileName)
                         if (!outFile.canonicalPath.startsWith(tempCanon + File.separator)) {
                             throw SecurityException("Unsafe zip entry: $raw")
                         }
-                        outFile.parentFile?.mkdirs()
                         FileOutputStream(outFile).use { fos ->
                             while (true) {
+                                if (downloadCancelled) throw InterruptedException("Extraction cancelled")
                                 val n = zis.read(buf)
                                 if (n < 0) break
                                 fos.write(buf, 0, n)
-                                readApprox += n / 2 // zip roughly ~1x-2x
-                                val pct = ((readApprox * 100L) / zipSize).toInt().coerceIn(0, 99)
+                                writtenTotal += n
+                                val pct = ((writtenTotal * 100L) / totalExpected).toInt().coerceIn(0, 99)
                                 if (pct != lastPct) {
                                     lastPct = pct
                                     onPct(pct)
