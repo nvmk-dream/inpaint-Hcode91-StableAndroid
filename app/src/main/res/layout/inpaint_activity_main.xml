@@ -79,18 +79,22 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <TextView
+                <Button
+                    android:id="@+id/btnOpenGallery"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
-                    android:background="@drawable/bg_mage_chip_active"
-                    android:paddingStart="10dp"
-                    android:paddingTop="5dp"
-                    android:paddingEnd="10dp"
-                    android:paddingBottom="5dp"
-                    android:text="No Filter"
-                    android:textColor="#0E1B2B"
-                    android:textSize="11sp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_mage_btn_secondary"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:minHeight="40dp"
+                    android:paddingStart="11dp"
+                    android:paddingEnd="11dp"
+                    android:text="🖼 Gallery"
+                    android:textAllCaps="false"
+                    android:textColor="#4B56E8"
+                    android:textSize="12sp"
                     android:textStyle="bold" />
 
                 <Button
@@ -102,8 +106,8 @@
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
                     android:minHeight="40dp"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
                     android:text="⚙ Settings"
                     android:textAllCaps="false"
                     android:textColor="#0E1B2B"
@@ -861,6 +865,31 @@
                         android:textColor="#0E1B2B"
                         android:textColorHint="#5A6F82"
                         android:textSize="13.5sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="end"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnClearPrompt"
+                            android:layout_width="wrap_content"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:minHeight="40dp"
+                            android:paddingStart="14dp"
+                            android:paddingEnd="14dp"
+                            android:text="✕ Clear Prompt"
+                            android:textAllCaps="false"
+                            android:textColor="#DC2626"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <!-- 4. Output Preview Card (Zoom & Compare only, zero nested Save card) -->
@@ -984,7 +1013,7 @@
                             android:layout_height="match_parent"
                             android:gravity="center"
                             android:padding="18dp"
-                            android:text="No output yet&#10;Generate an image or tap a Recent Inpaint below&#10;(Supports Pinch-to-Zoom &amp; Pan)"
+                            android:text="No output yet&#10;Generate an image or open Gallery above&#10;(Supports Pinch-to-Zoom &amp; Pan)"
                             android:textColor="#5A6F82"
                             android:textSize="12.5sp" />
                     </FrameLayout>
@@ -1199,86 +1228,6 @@
                             android:textSize="12.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
-                </LinearLayout>
-
-                <!-- 6. Recent Inpaints Scrollable Card -->
-                <LinearLayout
-                    android:id="@+id/cardRecentInpaints"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_mage_card"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Recent Inpaints"
-                                android:textColor="#0E1B2B"
-                                android:textSize="15.5sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Last 5 successful outputs · Tap to open"
-                                android:textColor="#5A6F82"
-                                android:textSize="11.5sp" />
-                        </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/txtRecentCount"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:background="@drawable/bg_mage_chip_active"
-                            android:paddingStart="10dp"
-                            android:paddingTop="4dp"
-                            android:paddingEnd="10dp"
-                            android:paddingBottom="4dp"
-                            android:text="0 / 5"
-                            android:textColor="#4B56E8"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/txtRecentEmpty"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:gravity="center"
-                        android:padding="8dp"
-                        android:text="No recent inpaints yet — completed results appear here (last 5)."
-                        android:textColor="#5A6F82"
-                        android:textSize="12sp" />
-
-                    <HorizontalScrollView
-                        android:id="@+id/scrollRecentInpaints"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:scrollbars="none"
-                        android:visibility="gone">
-
-                        <LinearLayout
-                            android:id="@+id/rowRecentInpaints"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal" />
-                    </HorizontalScrollView>
                 </LinearLayout>
 
             </LinearLayout>
@@ -3207,9 +3156,10 @@
                             android:id="@+id/chkAutoSave"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:text="Save every result to Pictures/StableAndroid automatically"
-                            android:textColor="#0E1B2B" />
+                            android:checked="false"
+                            android:text="Manual Save Only (tap Save Gallery / Save Cloud)"
+                            android:textColor="#0E1B2B"
+                            android:visibility="gone" />
 
                         <!-- Style / Text size / Video controls -->
                         <LinearLayout
@@ -3569,5 +3519,197 @@
                 </LinearLayout>
             </LinearLayout>
         </ScrollView>
+    </LinearLayout>
+
+    <!-- ==================== SCREEN 3: DREAM DIFFUSION STYLE GALLERY SCREEN ==================== -->
+    <LinearLayout
+        android:id="@+id/screenGallery"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/transparent"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_deluxe_header"
+            android:orientation="vertical"
+            android:paddingStart="14dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="0dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingBottom="8dp">
+
+                <Button
+                    android:id="@+id/btnGalleryBack"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:background="@drawable/bg_mage_btn_secondary"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:minHeight="40dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="◀ Back"
+                    android:textAllCaps="false"
+                    android:textColor="#4B56E8"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/txtGalleryTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:text="Gallery (0)"
+                    android:textColor="#0E1B2B"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_mage_chip"
+                    android:paddingStart="9dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="9dp"
+                    android:paddingBottom="4dp"
+                    android:text="Manual Save ✓"
+                    android:textColor="#0891B2"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- All / Favorites Tabs -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/tabGalleryAll"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:paddingTop="8dp">
+
+                    <TextView
+                        android:id="@+id/txtGalleryTabAll"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingBottom="8dp"
+                        android:text="All"
+                        android:textColor="#4B56E8"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <View
+                        android:id="@+id/indGalleryAll"
+                        android:layout_width="match_parent"
+                        android:layout_height="2.5dp"
+                        android:background="#4B56E8" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/tabGalleryFav"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:paddingTop="8dp">
+
+                    <TextView
+                        android:id="@+id/txtGalleryTabFav"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingBottom="8dp"
+                        android:text="Favorites"
+                        android:textColor="#33475B"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <View
+                        android:id="@+id/indGalleryFav"
+                        android:layout_width="match_parent"
+                        android:layout_height="2.5dp"
+                        android:background="@android:color/transparent" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <ScrollView
+                android:id="@+id/galleryScroll"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:padding="14dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/galleryGridContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </ScrollView>
+
+            <LinearLayout
+                android:id="@+id/galleryEmptyCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_margin="28dp"
+                android:background="@drawable/bg_mage_card"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="26dp"
+                android:visibility="visible">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🖼"
+                    android:textSize="36sp" />
+
+                <TextView
+                    android:id="@+id/txtGalleryEmptyTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="No images yet"
+                    android:textColor="#0E1B2B"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/txtGalleryEmptySub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center"
+                    android:text="Generated images appear here automatically.&#10;Mobile Gallery &amp; Cloud only save when you press Save."
+                    android:textColor="#5A6F82"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
+        </FrameLayout>
     </LinearLayout>
 </FrameLayout>

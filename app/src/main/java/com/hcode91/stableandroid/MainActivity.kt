@@ -215,15 +215,8 @@ class MainActivity : Activity() {
     private var comparingOutput = false
     private lateinit var screenHome: View
     private lateinit var screenSettings: View
+    private lateinit var screenGallery: View
     private lateinit var txtModelQuick: TextView
-    private data class RecentInpaintItem(
-        val id: String,
-        val fileName: String,
-        val modeName: String,
-        val seed: Long,
-        val prompt: String,
-        val timestampMs: Long,
-    )
     private lateinit var txtAppVersion: TextView
     private lateinit var homeScroll: ScrollView
     private lateinit var cardOutput: View
@@ -233,12 +226,27 @@ class MainActivity : Activity() {
     private lateinit var btnResetZoomOutput: Button
     private lateinit var btnZoomOutput: Button
     private lateinit var btnCompareOutput: Button
-    private lateinit var txtRecentCount: TextView
-    private lateinit var txtRecentEmpty: TextView
-    private lateinit var scrollRecentInpaints: HorizontalScrollView
-    private lateinit var rowRecentInpaints: LinearLayout
+    private lateinit var btnOpenGallery: Button
+    private lateinit var btnGalleryBack: Button
+    private lateinit var txtGalleryTitle: TextView
+    private lateinit var tabGalleryAll: View
+    private lateinit var tabGalleryFav: View
+    private lateinit var txtGalleryTabAll: TextView
+    private lateinit var txtGalleryTabFav: TextView
+    private lateinit var indGalleryAll: View
+    private lateinit var indGalleryFav: View
+    private lateinit var galleryScroll: ScrollView
+    private lateinit var galleryGridContainer: LinearLayout
+    private lateinit var galleryEmptyCard: View
+    private lateinit var txtGalleryEmptyTitle: TextView
+    private lateinit var txtGalleryEmptySub: TextView
+    private lateinit var btnClearPrompt: Button
+    private lateinit var galleryStore: AppGalleryStore
+    private var galleryItems: List<AppGalleryItem> = emptyList()
+    private var galleryFilterFav = false
+    private var lastGeneratedGalleryId: String? = null
+    private var pendingSaveGalleryBitmap: Bitmap? = null
     private var lastOutputBitmapRef: Bitmap? = null
-    private val recentInpaints = mutableListOf<RecentInpaintItem>()
     private lateinit var progressSettings: ProgressBar
     private lateinit var txtSettingsStatus: TextView
     private lateinit var btnSettingsCancel: Button
@@ -299,7 +307,8 @@ class MainActivity : Activity() {
         restorePrefs()
         setupListeners()
         applyVersionBadge()
-        loadRecentInpaintsFromDisk()
+        galleryStore = AppGalleryStore(this)
+        refreshAppGalleryFromDisk()
         showPreviousSession()
         checkGpuCrashMarker()
         // The queue only lives for one session; drop photos left over from a previous one.
@@ -347,6 +356,10 @@ class MainActivity : Activity() {
 
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
+        if (::screenGallery.isInitialized && screenGallery.visibility == View.VISIBLE) {
+            showGalleryScreen(false)
+            return
+        }
         if (::screenSettings.isInitialized && screenSettings.visibility == View.VISIBLE) {
             showSettingsScreen(false)
             return
@@ -448,6 +461,7 @@ class MainActivity : Activity() {
         rowPromptChips = findViewById(R.id.rowPromptChips)
         screenHome = findViewById(R.id.screenHome)
         screenSettings = findViewById(R.id.screenSettings)
+        screenGallery = findViewById(R.id.screenGallery)
         txtModelQuick = findViewById(R.id.txtModelQuick)
         txtAppVersion = findViewById(R.id.txtAppVersion)
         homeScroll = findViewById(R.id.settingsScroll)
@@ -458,10 +472,21 @@ class MainActivity : Activity() {
         btnResetZoomOutput = findViewById(R.id.btnResetZoomOutput)
         btnZoomOutput = findViewById(R.id.btnZoomOutput)
         btnCompareOutput = findViewById(R.id.btnCompareOutput)
-        txtRecentCount = findViewById(R.id.txtRecentCount)
-        txtRecentEmpty = findViewById(R.id.txtRecentEmpty)
-        scrollRecentInpaints = findViewById(R.id.scrollRecentInpaints)
-        rowRecentInpaints = findViewById(R.id.rowRecentInpaints)
+        btnOpenGallery = findViewById(R.id.btnOpenGallery)
+        btnGalleryBack = findViewById(R.id.btnGalleryBack)
+        txtGalleryTitle = findViewById(R.id.txtGalleryTitle)
+        tabGalleryAll = findViewById(R.id.tabGalleryAll)
+        tabGalleryFav = findViewById(R.id.tabGalleryFav)
+        txtGalleryTabAll = findViewById(R.id.txtGalleryTabAll)
+        txtGalleryTabFav = findViewById(R.id.txtGalleryTabFav)
+        indGalleryAll = findViewById(R.id.indGalleryAll)
+        indGalleryFav = findViewById(R.id.indGalleryFav)
+        galleryScroll = findViewById(R.id.galleryScroll)
+        galleryGridContainer = findViewById(R.id.galleryGridContainer)
+        galleryEmptyCard = findViewById(R.id.galleryEmptyCard)
+        txtGalleryEmptyTitle = findViewById(R.id.txtGalleryEmptyTitle)
+        txtGalleryEmptySub = findViewById(R.id.txtGalleryEmptySub)
+        btnClearPrompt = findViewById(R.id.btnClearPrompt)
         progressSettings = findViewById(R.id.progressSettings)
         txtSettingsStatus = findViewById(R.id.txtSettingsStatus)
         btnSettingsCancel = findViewById(R.id.btnSettingsCancel)
@@ -539,6 +564,16 @@ class MainActivity : Activity() {
         btnMobileUploadSingle.setOnClickListener { if (!busy) startSingleMobileModelUploadPicker() }
         btnMobileImportFolder.setOnClickListener { if (!busy) startMobileModelFolderImport() }
         refreshMobileUploadSlots()
+        btnOpenGallery.setOnClickListener { showGalleryScreen(true) }
+        btnGalleryBack.setOnClickListener { showGalleryScreen(false) }
+        tabGalleryAll.setOnClickListener {
+            galleryFilterFav = false
+            renderAppGallery()
+        }
+        tabGalleryFav.setOnClickListener {
+            galleryFilterFav = true
+            renderAppGallery()
+        }
         findViewById<Button>(R.id.btnOpenSettings).setOnClickListener { showSettingsScreen(true) }
         btnQuickLoad.setOnClickListener { onQuickLoadClicked() }
         btnQuickLog.setOnClickListener { showQuickLogDialog() }
@@ -610,21 +645,38 @@ class MainActivity : Activity() {
         btnZoomOutput.setOnClickListener { showZoomOutputDialog() }
         findViewById<Button>(R.id.btnMageClear).setOnClickListener {
             if (busy) return@setOnClickListener
-            if (mode == 0 && canvas.hasMask()) {
-                canvas.clearMask()
-                toast("Mask cleared")
-            } else if (currentResult() != null) {
-                clearResults()
-                clearCreateResults()
-                refreshStylizePreview()
-                updateUi()
-                toast("Result cleared")
-            } else if (editPrompt.text.isNotBlank()) {
-                editPrompt.setText("")
-                toast("Prompt cleared")
-            } else {
+            val hadAnything = canvas.image != null || stylizeSource != null ||
+                currentResult() != null || canvas.hasMask() || canvas.restoring
+            if (!hadAnything) {
                 toast("Nothing to clear")
+                return@setOnClickListener
             }
+            if (canvas.restoring) {
+                canvas.finishRestore()?.recycle()
+                restoreOrigTemp?.recycle()
+                restoreOrigTemp = null
+            }
+            clearResults()
+            clearCreateResults()
+            SmartMaskEngine.clearSamCache()
+            stylizeSource?.recycle()
+            stylizeSource = null
+            canvas.clearImage()
+            imgOutputPreview.resetZoom()
+            autoSaved = false
+            lastGeneratedGalleryId = null
+            updateUi()
+            toast(if (mode == 2 || mode == 3) "Preview cleared (prompt kept)" else "Source & preview cleared (prompt kept)")
+        }
+        btnClearPrompt.setOnClickListener {
+            if (editPrompt.text.isBlank()) {
+                toast("Positive prompt is already empty")
+                return@setOnClickListener
+            }
+            editPrompt.setText("")
+            renderPromptChips()
+            updateTokenViewer()
+            toast("Positive prompt cleared")
         }
         val denoiseButtons = listOf(
             R.id.btnDenoiseSubtle to "0.45",
@@ -930,7 +982,7 @@ class MainActivity : Activity() {
         chkTiling.isChecked = prefs.getBoolean("tiling", true)
         chkFastVae.isChecked = prefs.getBoolean("fastVae", false)
         findViewById<CheckBox>(R.id.chkSharpen).isChecked = prefs.getBoolean("sharpen", false)
-        findViewById<CheckBox>(R.id.chkAutoSave).isChecked = prefs.getBoolean("autoSave", true)
+        findViewById<CheckBox>(R.id.chkAutoSave).isChecked = false
         chkAutoDetailer.isChecked = prefs.getBoolean("autoDetailer", false)
         editControlStrength.setText(prefs.getString("controlStrength", "0.85"))
         editLoraStrength.setText(prefs.getString("loraStrength", "1.0"))
@@ -1068,7 +1120,8 @@ class MainActivity : Activity() {
                     )
                 } catch (_: Throwable) { }
                 prefs.edit().putString("customGalleryTreeUri", uri.toString()).apply()
-                saveResultToCustomFolder(uri)
+                saveResultToCustomFolder(uri, pendingSaveGalleryBitmap)
+                pendingSaveGalleryBitmap = null
             }
         }
     }
@@ -1403,7 +1456,12 @@ class MainActivity : Activity() {
     }
 
     private fun clearCreateResults() {
+        comparingOutput = false
         canvas.preview = null
+        canvas.previewOriginal = null
+        imgOutputPreview.bitmap = null
+        imgOutputPreview.visibility = View.INVISIBLE
+        lastOutputBitmapRef = null
         createResults.forEach { it.recycle() }
         createResults.clear(); createSeeds.clear(); createIndex = 0
     }
@@ -2210,8 +2268,7 @@ class MainActivity : Activity() {
                     galSeeds[3] += List(n) { seed }
                     videoBytes = out; videoW = w; videoH = h
                     setBusy(false, "Video done: $n frames in ${"%.0f".format(secs)}s (${"%.0f".format(secs / 60)} min)")
-                    appendLog("Video finished: $n frames in ${"%.0f".format(secs)}s")
-                    if (!visible || findViewById<CheckBox>(R.id.chkAutoSave).isChecked) saveVideoGif()
+                    appendLog("Video finished: $n frames in ${"%.0f".format(secs)}s (manual save only)")
                     if (mode == 3) { canvas.preview = imgs.firstOrNull(); updateUi() }
                 }
             } catch (t: Throwable) {
@@ -2393,17 +2450,8 @@ class MainActivity : Activity() {
         autoSaved = false
         txtStatus.text = "Original restored over about ${canvas.lastRestoredPercent}% of the picture"
         appendLog("Restore: original painted back over about ${canvas.lastRestoredPercent}% of a ${out.width}×${out.height} image")
+        recordRecentInpaint(out, resultSeeds.getOrNull(i) ?: -1L, "Restore Original", editPrompt.text.toString())
         showResultAt(i)
-        if (findViewById<CheckBox>(R.id.chkAutoSave).isChecked) {
-            val copy = out.copy(Bitmap.Config.ARGB_8888, false)
-            thread {
-                val ok = try { writePng(copy); true } catch (_: Throwable) { false }
-                copy.recycle()
-                ui.post {
-                    if (ok) { autoSaved = true; appendLog("Saved the restored image to Pictures/StableAndroid"); updateUi() }
-                }
-            }
-        }
     }
 
     // ---------------------------------------------------------------- inpaint queue
@@ -2528,6 +2576,9 @@ class MainActivity : Activity() {
         comparingOutput = false
         canvas.result = null
         canvas.showResult = false
+        imgOutputPreview.bitmap = null
+        imgOutputPreview.visibility = View.INVISIBLE
+        lastOutputBitmapRef = null
         results.forEach { it.recycle() }
         results.clear(); resultSeeds.clear(); resultIndex = 0
     }
@@ -2813,25 +2864,9 @@ class MainActivity : Activity() {
         }
     }
 
-    /** If the app isn't on screen when a run finishes, save the results so they can't be lost. */
+    /** Manual Save Only: never writes to public Mobile Gallery automatically after generation. */
     private fun autoSaveIfHidden(images: List<Bitmap>) {
-        val always = findViewById<CheckBox>(R.id.chkAutoSave).isChecked
-        if ((visible && !always) || images.isEmpty()) return
-        val copies = images.map { it.copy(Bitmap.Config.ARGB_8888, false) }
-        thread {
-            var saved = 0
-            var error: String? = null
-            copies.forEach {
-                try { writePng(it); saved++ } catch (t: Throwable) { error = t.message }
-                it.recycle()
-            }
-            ui.post {
-                appendLog(if (error == null) "Saved $saved image(s) to Pictures/StableAndroid"
-                    else "E Auto-save: $saved of ${copies.size} saved (${error})")
-                autoSaved = error == null
-                updateUi()
-            }
-        }
+        // Intentionally no-op for public MediaStore gallery (user must tap Save Gallery / Save Cloud).
     }
 
     private fun writePng(bmp: Bitmap) {
@@ -2905,10 +2940,11 @@ class MainActivity : Activity() {
         return big
     }
 
-    private fun saveResult() {
+    private fun saveResult(targetBitmap: Bitmap? = null) {
         if (restoringBlocks()) return
-        if (mode == 3) { saveVideoGif(); return }
-        val bmp = currentResult() ?: return
+        if (targetBitmap == null && mode == 3) { saveVideoGif(); return }
+        val bmp = targetBitmap ?: currentResult() ?: return
+        val copy = try { bmp.copy(Bitmap.Config.ARGB_8888, false) } catch (_: Throwable) { null } ?: return
         thread {
             try {
                 val values = ContentValues().apply {
@@ -2919,13 +2955,19 @@ class MainActivity : Activity() {
                 }
                 val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
                     ?: throw IllegalStateException("MediaStore insert failed")
-                contentResolver.openOutputStream(uri)?.use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                contentResolver.openOutputStream(uri)?.use { copy.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 values.clear()
                 values.put(MediaStore.Images.Media.IS_PENDING, 0)
                 contentResolver.update(uri, values, null, null)
-                ui.post { toast("Saved to Pictures/MyDreamWomen_Inpaint") }
+                ui.post {
+                    autoSaved = true
+                    updateUi()
+                    toast("Saved to Pictures/MyDreamWomen_Inpaint")
+                }
             } catch (t: Throwable) {
                 ui.post { toast("Save failed: ${t.message}") }
+            } finally {
+                copy.recycle()
             }
         }
     }
@@ -3601,6 +3643,7 @@ class MainActivity : Activity() {
 
     private fun showSettingsScreen(show: Boolean) {
         screenSettings.visibility = if (show) View.VISIBLE else View.GONE
+        if (::screenGallery.isInitialized) screenGallery.visibility = View.GONE
         screenHome.visibility = if (show) View.GONE else View.VISIBLE
         if (show) {
             refreshMobileUploadSlots()
@@ -3609,6 +3652,16 @@ class MainActivity : Activity() {
             refreshHardwareStatusUi()
         }
         if (!show) savePrefs()
+        updateUi()
+    }
+
+    private fun showGalleryScreen(show: Boolean) {
+        screenGallery.visibility = if (show) View.VISIBLE else View.GONE
+        screenSettings.visibility = View.GONE
+        screenHome.visibility = if (show) View.GONE else View.VISIBLE
+        if (show) {
+            refreshAppGalleryFromDisk()
+        }
         updateUi()
     }
 
@@ -3667,183 +3720,117 @@ class MainActivity : Activity() {
         appendLog("Version info: $badgeText")
     }
 
-    private fun recentInpaintsDir(): File = File(filesDir, "recent_inpaints").apply { mkdirs() }
-
-    private fun recentIndexFile(): File = File(recentInpaintsDir(), "index.json")
-
-    private fun saveRecentIndexLocked() {
-        val arr = JSONArray()
-        recentInpaints.forEach { item ->
-            arr.put(JSONObject().apply {
-                put("id", item.id)
-                put("fileName", item.fileName)
-                put("modeName", item.modeName)
-                put("seed", item.seed)
-                put("prompt", item.prompt)
-                put("timestampMs", item.timestampMs)
-            })
-        }
-        recentIndexFile().writeText(arr.toString())
-    }
-
-    private fun loadRecentInpaintsFromDisk() {
-        try {
-            val idx = recentIndexFile()
-            if (!idx.exists()) {
-                renderRecentInpaintsRow()
-                return
+    private fun refreshAppGalleryFromDisk() {
+        if (!::galleryStore.isInitialized) return
+        thread(name = "load-app-gallery") {
+            val loaded = galleryStore.loadAll()
+            ui.post {
+                galleryItems = loaded
+                renderAppGallery()
             }
-            val arr = JSONArray(idx.readText())
-            recentInpaints.clear()
-            for (i in 0 until arr.length()) {
-                val obj = arr.optJSONObject(i) ?: continue
-                val fileName = obj.optString("fileName")
-                if (fileName.isBlank() || !File(recentInpaintsDir(), fileName).exists()) continue
-                recentInpaints += RecentInpaintItem(
-                    id = obj.optString("id", System.currentTimeMillis().toString()),
-                    fileName = fileName,
-                    modeName = obj.optString("modeName", "Inpaint"),
-                    seed = obj.optLong("seed", -1L),
-                    prompt = obj.optString("prompt", ""),
-                    timestampMs = obj.optLong("timestampMs", 0L),
-                )
-                if (recentInpaints.size >= 5) break
-            }
-            renderRecentInpaintsRow()
-            if (recentInpaints.isNotEmpty()) {
-                appendLog("Recent inpaints: restored ${recentInpaints.size}/5 item(s)")
-            }
-        } catch (t: Throwable) {
-            appendLog("Recent inpaints load error: ${t.message}")
-            renderRecentInpaintsRow()
         }
     }
 
     private fun recordRecentInpaint(bmp: Bitmap, seed: Long, modeName: String, promptText: String) {
-        if (bmp.isRecycled) return
+        if (bmp.isRecycled || !::galleryStore.isInitialized) return
         val copy = try { bmp.copy(Bitmap.Config.ARGB_8888, false) } catch (_: Throwable) { null } ?: return
-        val now = System.currentTimeMillis()
-        val id = "${now}_${Random.nextInt(100, 999)}"
-        val fileName = "recent_$id.png"
-        val item = RecentInpaintItem(
-            id = id,
-            fileName = fileName,
-            modeName = modeName,
-            seed = seed,
-            prompt = promptText.take(160),
-            timestampMs = now,
-        )
-        thread(name = "save-recent-inpaint") {
+        thread(name = "save-app-gallery") {
             try {
-                val outFile = File(recentInpaintsDir(), fileName)
-                outFile.outputStream().use { fos ->
-                    copy.compress(Bitmap.CompressFormat.PNG, 95, fos)
-                }
+                val saved = galleryStore.saveGenerated(copy, promptText, modeName, seed)
+                val all = galleryStore.loadAll()
                 ui.post {
-                    recentInpaints.add(0, item)
-                    while (recentInpaints.size > 5) {
-                        val dropped = recentInpaints.removeAt(recentInpaints.lastIndex)
-                        try { File(recentInpaintsDir(), dropped.fileName).delete() } catch (_: Throwable) { }
-                    }
-                    try { saveRecentIndexLocked() } catch (_: Throwable) { }
-                    renderRecentInpaintsRow()
-                    appendLog("Recent inpaints: saved [$modeName] ${copy.width}x${copy.height} (seed=$seed) · ${recentInpaints.size}/5")
+                    lastGeneratedGalleryId = saved.id
+                    galleryItems = all
+                    renderAppGallery()
+                    appendLog("App Gallery: stored [$modeName] ${copy.width}x${copy.height} (seed=$seed) · total=${all.size}")
                 }
             } catch (t: Throwable) {
-                ui.post { appendLog("Recent inpaints save failed: ${t.message}") }
+                ui.post { appendLog("App Gallery store failed: ${t.message}") }
             } finally {
                 copy.recycle()
             }
         }
     }
 
-    private fun renderRecentInpaintsRow() {
-        rowRecentInpaints.removeAllViews()
-        txtRecentCount.text = "${recentInpaints.size} / 5"
-        if (recentInpaints.isEmpty()) {
-            txtRecentEmpty.visibility = View.VISIBLE
-            scrollRecentInpaints.visibility = View.GONE
+    private fun renderAppGallery() {
+        if (!::btnOpenGallery.isInitialized) return
+        btnOpenGallery.text = if (galleryItems.isEmpty()) "🖼 Gallery" else "🖼 Gallery (${galleryItems.size})"
+        txtGalleryTitle.text = "Gallery (${galleryItems.size})"
+        val showingFav = galleryFilterFav
+        txtGalleryTabAll.setTextColor(Color.parseColor(if (!showingFav) "#4B56E8" else "#33475B"))
+        txtGalleryTabFav.setTextColor(Color.parseColor(if (showingFav) "#4B56E8" else "#33475B"))
+        indGalleryAll.setBackgroundColor(if (!showingFav) Color.parseColor("#4B56E8") else Color.TRANSPARENT)
+        indGalleryFav.setBackgroundColor(if (showingFav) Color.parseColor("#4B56E8") else Color.TRANSPARENT)
+
+        val shown = if (showingFav) galleryItems.filter { it.isFavorite } else galleryItems
+        if (shown.isEmpty()) {
+            galleryScroll.visibility = View.GONE
+            galleryEmptyCard.visibility = View.VISIBLE
+            txtGalleryEmptyTitle.text = if (showingFav) "No favorites yet" else "No images yet"
+            txtGalleryEmptySub.text = if (showingFav) {
+                "Tap the heart icon on any image to save it to Favorites."
+            } else {
+                "Generated images appear here automatically.\nMobile Gallery & Cloud only save when you press Save."
+            }
             return
         }
-        txtRecentEmpty.visibility = View.GONE
-        scrollRecentInpaints.visibility = View.VISIBLE
-        val d = resources.displayMetrics.density
-        val thumbPx = (78 * d).toInt()
-        recentInpaints.forEachIndexed { idx, item ->
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                setBackgroundResource(R.drawable.bg_mage_input)
-                setPadding((6 * d).toInt(), (6 * d).toInt(), (6 * d).toInt(), (6 * d).toInt())
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    marginEnd = if (idx < recentInpaints.lastIndex) (8 * d).toInt() else 0
-                }
-                isClickable = true
-                isFocusable = true
-                setOnClickListener { openRecentInpaint(item) }
+        galleryEmptyCard.visibility = View.GONE
+        galleryScroll.visibility = View.VISIBLE
+        GalleryScreenUi.renderGrid(
+            ctx = this,
+            container = galleryGridContainer,
+            items = shown,
+            onOpen = { item -> openGalleryItemFullscreen(item) },
+            onToggleFavorite = { item -> toggleGalleryFavorite(item.id) },
+            onDeleteConfirmed = { item -> deleteGalleryItem(item.id) }
+        )
+    }
+
+    private fun toggleGalleryFavorite(id: String) {
+        thread(name = "fav-app-gallery") {
+            val updated = galleryStore.toggleFavorite(id)
+            ui.post {
+                galleryItems = updated
+                renderAppGallery()
             }
-            val iv = ImageView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(thumbPx, thumbPx)
-                scaleType = ImageView.ScaleType.CENTER_CROP
-                contentDescription = "Recent ${item.modeName} output"
-            }
-            val f = File(recentInpaintsDir(), item.fileName)
-            if (f.exists()) {
-                val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
-                BitmapFactory.decodeFile(f.absolutePath, opts)?.let { iv.setImageBitmap(it) }
-            }
-            val lbl = TextView(this).apply {
-                text = "#${idx + 1} · ${item.modeName}"
-                textSize = 10.5f
-                setTextColor(Color.parseColor("#0E1B2B"))
-                maxLines = 1
-                setPadding(0, (4 * d).toInt(), 0, 0)
-            }
-            card.addView(iv)
-            card.addView(lbl)
-            rowRecentInpaints.addView(card)
         }
     }
 
-    private fun openRecentInpaint(item: RecentInpaintItem) {
-        if (busy || restoringBlocks()) return
-        val file = File(recentInpaintsDir(), item.fileName)
-        if (!file.exists()) {
-            appendLog("Recent inpaints: missing file ${item.fileName}")
-            toast("Recent image file no longer exists")
-            recentInpaints.removeAll { it.id == item.id }
-            try { saveRecentIndexLocked() } catch (_: Throwable) { }
-            renderRecentInpaintsRow()
-            return
-        }
-        thread(name = "open-recent-inpaint") {
-            val bmp = try { BitmapFactory.decodeFile(file.absolutePath) } catch (_: Throwable) { null }
+    private fun deleteGalleryItem(id: String) {
+        thread(name = "del-app-gallery") {
+            val updated = galleryStore.delete(id)
             ui.post {
-                if (bmp == null) {
-                    appendLog("Recent inpaints: failed to decode ${item.fileName}")
-                    toast("Could not open recent image")
-                    return@post
-                }
-                if (mode != 0) switchMode(0)
-                clearResults()
-                results += bmp
-                resultSeeds += item.seed
-                resultIndex = 0
-                canvas.result = bmp
-                canvas.showResult = true
-                autoSaved = false
-                if (item.prompt.isNotBlank()) {
-                    editPrompt.setText(item.prompt)
-                }
-                updateUi()
-                scrollToOutputPreview()
-                appendLog("Recent inpaints: opened [${item.modeName}] ${bmp.width}x${bmp.height} (seed=${item.seed})")
-                toast("Loaded recent #${recentInpaints.indexOfFirst { it.id == item.id } + 1} (${item.modeName})")
+                galleryItems = updated
+                renderAppGallery()
+                toast("Deleted from gallery")
             }
         }
+    }
+
+    private fun openGalleryItemFullscreen(item: AppGalleryItem) {
+        GalleryScreenUi.showFullscreen(
+            ctx = this,
+            initialItem = item,
+            onGetFresh = { id -> galleryItems.firstOrNull { it.id == id } },
+            onToggleFavorite = { it -> toggleGalleryFavorite(it.id) },
+            onSaveGallery = { _, bmp -> openSaveGalleryPopupForBitmap(bmp) },
+            onSaveCloud = { it, bmp -> openSaveCloudPopupForBitmap(bmp, it.id) },
+            onUseInInpaint = { _, bmp ->
+                val copy = bmp.copy(Bitmap.Config.ARGB_8888, true)
+                showGalleryScreen(false)
+                if (mode != 0) switchMode(0)
+                setUnifiedSourceBitmap(copy, fromStylize = false)
+                toast("Loaded into Inpaint source")
+            },
+            onReusePrompt = { promptText ->
+                showGalleryScreen(false)
+                editPrompt.setText(promptText)
+                renderPromptChips()
+                updateTokenViewer()
+                toast("Prompt loaded")
+            },
+            onDeleteConfirmed = { it -> deleteGalleryItem(it.id) }
+        )
     }
 
     private fun showZoomOutputDialog() {
@@ -5664,7 +5651,12 @@ class MainActivity : Activity() {
     private fun openSaveGalleryPopup() {
         if (restoringBlocks()) return
         if (mode == 3) { saveVideoGif(); return }
-        if (currentResult() == null) { toast("Generate an image first"); return }
+        val bmp = currentResult() ?: run { toast("Generate an image first"); return }
+        openSaveGalleryPopupForBitmap(bmp)
+    }
+
+    private fun openSaveGalleryPopupForBitmap(bmp: Bitmap) {
+        pendingSaveGalleryBitmap = bmp
         val savedUri = prefs.getString("customGalleryTreeUri", null)
         GirlsCloudBridge.showSaveGalleryPopup(
             ctx = this,
@@ -5676,20 +5668,35 @@ class MainActivity : Activity() {
                 @Suppress("DEPRECATION")
                 startActivityForResult(i, REQ_SAVE_CUSTOM_FOLDER)
             },
-            onSaveToDefault = { saveResult() },
-            onSaveToCustomFolder = { treeUri -> saveResultToCustomFolder(treeUri) }
+            onSaveToDefault = {
+                val target = pendingSaveGalleryBitmap ?: bmp
+                pendingSaveGalleryBitmap = null
+                saveResult(target)
+            },
+            onSaveToCustomFolder = { treeUri ->
+                val target = pendingSaveGalleryBitmap ?: bmp
+                pendingSaveGalleryBitmap = null
+                saveResultToCustomFolder(treeUri, target)
+            }
         )
     }
 
-    private fun saveResultToCustomFolder(treeUri: Uri) {
-        val bmp = currentResult() ?: return
+    private fun saveResultToCustomFolder(treeUri: Uri, targetBitmap: Bitmap? = null) {
+        val bmp = targetBitmap ?: currentResult() ?: return
+        val copy = try { bmp.copy(Bitmap.Config.ARGB_8888, false) } catch (_: Throwable) { null } ?: return
         thread(name = "save-custom-tree") {
             try {
                 val name = "inpaint_${System.currentTimeMillis()}.png"
-                GirlsCloudBridge.writeBitmapToTree(this, treeUri, bmp, name)
-                ui.post { toast("Saved $name to custom folder!") }
+                GirlsCloudBridge.writeBitmapToTree(this, treeUri, copy, name)
+                ui.post {
+                    autoSaved = true
+                    updateUi()
+                    toast("Saved $name to custom folder!")
+                }
             } catch (t: Throwable) {
                 ui.post { toast("Custom folder save failed: ${t.message}") }
+            } finally {
+                copy.recycle()
             }
         }
     }
@@ -5697,12 +5704,27 @@ class MainActivity : Activity() {
     private fun openSaveCloudPopup() {
         if (restoringBlocks()) return
         val bmp = currentResult() ?: run { toast("Generate an image first"); return }
+        openSaveCloudPopupForBitmap(bmp, lastGeneratedGalleryId)
+    }
+
+    private fun openSaveCloudPopupForBitmap(bmp: Bitmap, galleryId: String?) {
         GirlsCloudBridge.showSaveCloudPopup(
             ctx = this,
             uiHandler = ui,
             bitmap = bmp,
             onSaved = { folderLabel -> toast("Saved to $folderLabel!") },
-            onError = { err -> toast(err) }
+            onError = { err -> toast(err) },
+            onUploadedUrl = { url ->
+                if (galleryId != null && ::galleryStore.isInitialized) {
+                    thread(name = "gallery-cloud-badge") {
+                        val updated = galleryStore.updateCloudinaryUrl(galleryId, url)
+                        ui.post {
+                            galleryItems = updated
+                            renderAppGallery()
+                        }
+                    }
+                }
+            }
         )
     }
 

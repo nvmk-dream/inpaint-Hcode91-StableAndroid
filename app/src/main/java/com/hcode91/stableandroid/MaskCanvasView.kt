@@ -171,6 +171,41 @@ class MaskCanvasView @JvmOverloads constructor(
         return bounds != null
     }
 
+    /** Clears the loaded source image, mask, result, pose overlay, and zoom/pan state. */
+    fun clearImage() {
+        if (restoring) {
+            revealPaint.shader = null
+            restoring = false
+            restoreMask?.recycle()
+            restoreBase = null
+            restoreOrig = null
+            restoreMask = null
+            restoreCanvas = null
+        }
+        undoStack.forEach { it.recycle() }
+        undoStack.clear()
+        val oldMask = mask
+        mask = null
+        maskCanvas = null
+        oldMask?.recycle()
+        image = null
+        result = null
+        showResult = false
+        preview = null
+        previewOriginal = null
+        holdingOriginal = false
+        posePoints = null
+        draggingJoint = -1
+        tapSegmentMode = false
+        poseMode = false
+        erasing = false
+        userScale = 1f
+        panX = 0f
+        panY = 0f
+        updateMatrix()
+        onMaskChanged?.invoke()
+    }
+
     // ------------------------------------------------------------ restore-original brush
 
     /** True while the user is painting the original back over an edited image. */

@@ -609,6 +609,7 @@ object GirlsCloudBridge {
         bitmap: Bitmap,
         onSaved: (folderLabel: String) -> Unit,
         onError: (String) -> Unit,
+        onUploadedUrl: ((String) -> Unit)? = null,
     ) {
         val d = ctx.resources.displayMetrics.density
         val dlg = AlertDialog.Builder(ctx).create()
@@ -780,10 +781,11 @@ object GirlsCloudBridge {
             txtStep.text = "Uploading to Girls Cloud…"
             thread(name = "cloud-save-upload") {
                 try {
-                    uploadBitmapToCloud(bitmap, ch.id, st.id)
+                    val uploaded = uploadBitmapToCloud(bitmap, ch.id, st.id)
                     val label = if (ch.isCommon) "Girls Cloud / Common" else "Girls Cloud / ${ch.name} / ${st.name}"
                     uiHandler.post {
                         dlg.dismiss()
+                        onUploadedUrl?.invoke(uploaded.originalUrl)
                         onSaved(label)
                     }
                 } catch (t: Throwable) {
