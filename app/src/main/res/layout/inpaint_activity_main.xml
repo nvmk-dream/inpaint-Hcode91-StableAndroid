@@ -17,7 +17,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#47EBF7FC" />
+        android:background="#14EBF7FC" />
 
     <!-- ==================== SCREEN 1: HOME SCREEN ==================== -->
     <LinearLayout
@@ -356,13 +356,13 @@
                         android:id="@+id/canvas"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:background="#EBF7FC" />
+                        android:background="#33EBF7FC" />
 
                     <LinearLayout
                         android:id="@+id/emptySourceOverlay"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:background="#E6F5FBFE"
+                        android:background="#66F5FBFE"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
@@ -503,7 +503,7 @@
                         android:layout_height="0dp"
                         android:visibility="gone" />
 
-                    <!-- Row 1: Eraser · Undo · Clear Mask -->
+                    <!-- Row 1: Brush · Undo · Clear Mask -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -515,7 +515,7 @@
                             android:layout_width="0dp"
                             android:layout_marginEnd="4dp"
                             android:layout_weight="1"
-                            android:text="Eraser" />
+                            android:text="Brush" />
 
                         <Button
                             android:id="@+id/btnUndo"
@@ -574,7 +574,7 @@
                             android:text="Result" />
                     </LinearLayout>
 
-                    <!-- Row 3: 🎯 Auto Tap · ✂ Remove BG · ⚡ LaMa Erase -->
+                    <!-- Row 3: 🎯 Auto Tap · ✂ Remove BG -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -585,7 +585,7 @@
                             android:id="@+id/btnAutoMask"
                             style="@style/InpaintToolBtn"
                             android:layout_width="0dp"
-                            android:layout_marginEnd="4dp"
+                            android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:text="🎯 Auto Tap"
                             android:textColor="#4B56E8"
@@ -595,23 +595,13 @@
                             android:id="@+id/btnRemoveBg"
                             style="@style/InpaintToolBtn"
                             android:layout_width="0dp"
-                            android:layout_marginEnd="4dp"
-                            android:layout_weight="1.05"
+                            android:layout_weight="1"
                             android:text="✂ Remove BG"
                             android:textColor="#BE185D"
                             android:textStyle="bold" />
-
-                        <Button
-                            android:id="@+id/btnLamaErase"
-                            style="@style/InpaintToolBtn"
-                            android:layout_width="0dp"
-                            android:layout_weight="1.15"
-                            android:text="⚡ LaMa Erase"
-                            android:textColor="#0D9488"
-                            android:textStyle="bold" />
                     </LinearLayout>
 
-                    <!-- Row 4: 🪄 SD Eraser · 🕺 Pose · Pose ▾ -->
+                    <!-- Row 4: 🕺 Pose · Pose ▾ -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -619,21 +609,11 @@
                         android:orientation="horizontal">
 
                         <Button
-                            android:id="@+id/btnMagicEraser"
-                            style="@style/InpaintToolBtn"
-                            android:layout_width="0dp"
-                            android:layout_marginEnd="4dp"
-                            android:layout_weight="1.15"
-                            android:text="🪄 SD Eraser"
-                            android:textColor="#BE185D"
-                            android:textStyle="bold" />
-
-                        <Button
                             android:id="@+id/btnPoseMode"
                             style="@style/InpaintToolBtn"
                             android:layout_width="0dp"
-                            android:layout_marginEnd="4dp"
-                            android:layout_weight="0.95"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
                             android:text="🕺 Pose"
                             android:textColor="#4B56E8"
                             android:textStyle="bold" />
@@ -642,7 +622,7 @@
                             android:id="@+id/btnPosePreset"
                             style="@style/InpaintToolBtn"
                             android:layout_width="0dp"
-                            android:layout_weight="0.95"
+                            android:layout_weight="1"
                             android:text="Pose ▾"
                             android:textColor="#33475B" />
                     </LinearLayout>
@@ -1313,58 +1293,106 @@
             android:layout_marginEnd="14dp"
             android:layout_marginBottom="10dp"
             android:background="@drawable/bg_mage_bottom_bar"
-            android:orientation="horizontal"
+            android:orientation="vertical"
             android:padding="8dp">
 
-            <Button
-                android:id="@+id/btnMageClear"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_marginEnd="10dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_mage_btn_secondary"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:minHeight="48dp"
-                android:text="Clear"
-                android:textAllCaps="false"
-                android:textColor="#0E1B2B"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/btnGenerate"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_weight="1.8"
-                android:background="@drawable/bg_mage_btn_primary"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:minHeight="48dp"
-                android:text="Inpaint"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                <Button
+                    android:id="@+id/btnMageClear"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_mage_btn_secondary"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minHeight="46dp"
+                    android:text="Clear"
+                    android:textAllCaps="false"
+                    android:textColor="#0E1B2B"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
 
-            <Button
-                android:id="@+id/btnCancel"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginStart="10dp"
-                android:background="@drawable/bg_mage_btn_secondary"
-                android:enabled="false"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:minHeight="48dp"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:text="Cancel"
-                android:textAllCaps="false"
-                android:textColor="#DC2626"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                <Button
+                    android:id="@+id/btnGenerate"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1.8"
+                    android:background="@drawable/bg_mage_btn_primary"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minHeight="46dp"
+                    android:text="Inpaint"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btnCancel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="46dp"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/bg_mage_btn_secondary"
+                    android:enabled="false"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minHeight="46dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="Cancel"
+                    android:textAllCaps="false"
+                    android:textColor="#DC2626"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- Instant Eraser Row directly below Clear & Inpaint -->
+            <LinearLayout
+                android:id="@+id/rowBottomErasers"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnLamaErase"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_mage_btn_secondary"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minHeight="42dp"
+                    android:singleLine="true"
+                    android:text="⚡ LaMa Erase"
+                    android:textAllCaps="false"
+                    android:textColor="#0D9488"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btnMagicEraser"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_mage_btn_secondary"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minHeight="42dp"
+                    android:singleLine="true"
+                    android:text="🪄 SD Eraser"
+                    android:textAllCaps="false"
+                    android:textColor="#BE185D"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 

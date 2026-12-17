@@ -2367,7 +2367,7 @@ class MainActivity : Activity() {
     }
 
     private fun restoreStarted() {
-        btnBrush.text = if (canvas.erasing) "Eraser ✓" else "Eraser"
+        btnBrush.text = if (canvas.erasing) "Eraser ✓" else "Brush"
         appendLog("Restore: started (${canvas.image?.width}×${canvas.image?.height})")
         txtStatus.text = "Paint where the original should come back. Two fingers to zoom. Tap Done restoring when finished."
         updateUi()
@@ -2376,7 +2376,7 @@ class MainActivity : Activity() {
     private fun finishRestore() {
         val out = canvas.finishRestore()
         restoreOrigTemp?.recycle(); restoreOrigTemp = null
-        btnBrush.text = if (canvas.erasing) "Eraser ✓" else "Eraser"
+        btnBrush.text = if (canvas.erasing) "Eraser ✓" else "Brush"
         if (out == null) {
             txtStatus.text = "Nothing was restored (no painted area was found)"
             appendLog("Restore: finished with nothing painted")
@@ -2596,6 +2596,7 @@ class MainActivity : Activity() {
         if (create) refreshStylizePreview() else { canvas.preview = null; canvas.previewOriginal = null }
         val inpaintVis = if (create) View.GONE else View.VISIBLE
         findViewById<View>(R.id.rowTools).visibility = inpaintVis
+        findViewById<View>(R.id.rowBottomErasers).visibility = inpaintVis
         findViewById<View>(R.id.rowBrush).visibility = inpaintVis
         findViewById<View>(R.id.cellArea).visibility = inpaintVis
         findViewById<View>(R.id.cellWorkSize).visibility = if (text) View.GONE else View.VISIBLE
@@ -3048,14 +3049,14 @@ class MainActivity : Activity() {
         btnMagicEraser.isEnabled = !busy && (hasSrc || currentResult() != null)
         btnPoseMode.isEnabled = !busy && hasSrc
         btnPosePreset.isEnabled = !busy && hasSrc
-        btnBrush.text = if (canvas.erasing) "Eraser ✓" else "Eraser"
+        btnBrush.text = if (canvas.erasing) "Eraser ✓" else "Brush"
         btnBrush.setTextColor(if (canvas.erasing) 0xFFFFFFFF.toInt() else 0xFF0E1B2B.toInt())
         btnBrush.setBackgroundResource(if (canvas.erasing) R.drawable.bg_mage_pill_active else 0)
         btnAutoMask.text = if (canvas.tapSegmentMode) "🎯 Tap: ON" else "🎯 Auto Tap"
         btnAutoMask.setTextColor(if (canvas.tapSegmentMode) 0xFFFFFFFF.toInt() else 0xFF4B56E8.toInt())
         btnAutoMask.setBackgroundResource(if (canvas.tapSegmentMode) R.drawable.bg_mage_pill_active else 0)
         btnPoseMode.text = if (canvas.poseMode) "🕺 Drag: ON" else "🕺 Pose"
-        btnPoseMode.setTextColor(if (canvas.poseMode) 0xFFFFFFFF.toInt() else 0xFF0891B2.toInt())
+        btnPoseMode.setTextColor(if (canvas.poseMode) 0xFFFFFFFF.toInt() else 0xFF4B56E8.toInt())
         btnPoseMode.setBackgroundResource(if (canvas.poseMode) R.drawable.bg_mage_pill_active else 0)
         btnFixDetail.isEnabled = !busy && loaded && (currentResult() != null || canvas.image != null)
         btnUpscale.isEnabled = !busy && (currentResult() != null || canvas.image != null)
