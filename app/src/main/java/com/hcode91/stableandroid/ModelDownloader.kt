@@ -124,6 +124,17 @@ object ModelDownloader {
         isSafetensors = false,
     )
 
+    val faceParser = Spec(
+        id = "face_parser",
+        title = "Hair & Face Parser (SegFormer Quantized ONNX)",
+        subtitle = "Option 1 Hairstyle Try-On: Hair / Face / Cloth mask · 85 MB",
+        fileName = "face_parsing_quantized.onnx",
+        repoPath = "Xenova/face-parsing/resolve/main/onnx/model_quantized.onnx",
+        approxBytes = 89_439_678L,
+        folder = "hair",
+        isSafetensors = false,
+    )
+
     val lamaInpaint = Spec(
         id = "lama_inpaint",
         title = "LaMa Magic Eraser (ONNX)",

@@ -84,12 +84,6 @@ jobs:
           mkdir -p release-apk
           cp app/build/outputs/apk/release/*.apk "release-apk/inpaint-sd-v0.1.${{ github.run_number }}.apk"
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: inpaint-stableandroid-apk
-          path: release-apk/*.apk
-
       - name: Publish GitHub Release
         if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
@@ -98,9 +92,18 @@ jobs:
           name: Inpaint SD v0.1.0-r${{ github.run_number }}
           body: |
             On-device offline Stable Diffusion 1.5 + Inpainting APK (com.nvmkdream.inpaint.stableandroid).
+            - Added Option 1 Offline AI Hairstyle Try-On Studio (ONNX SegFormer Hair/Face Parser + Inpainting + Feathered Face Lock + Before/After Compare + Result Cache)
           files: release-apk/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload APK
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: inpaint-stableandroid-apk
+          retention-days: 1
+          path: release-apk/*.apk
 
       - name: Auto-trigger My Dream Women APK build
         if: github.event_name != 'pull_request'

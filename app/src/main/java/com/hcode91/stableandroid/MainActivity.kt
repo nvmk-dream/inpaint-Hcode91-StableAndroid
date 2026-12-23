@@ -122,6 +122,7 @@ class MainActivity : Activity() {
     private lateinit var btnBrush: Button
     private lateinit var btnAutoMask: Button
     private lateinit var btnRemoveBg: Button
+    private lateinit var btnHairTryOn: Button
     private lateinit var btnLamaErase: Button
     private lateinit var btnMagicEraser: Button
     private lateinit var btnPoseMode: Button
@@ -398,6 +399,7 @@ class MainActivity : Activity() {
         btnBrush = findViewById(R.id.btnBrush)
         btnAutoMask = findViewById(R.id.btnAutoMask)
         btnRemoveBg = findViewById(R.id.btnRemoveBg)
+        btnHairTryOn = findViewById(R.id.btnHairTryOn)
         btnLamaErase = findViewById(R.id.btnLamaErase)
         btnMagicEraser = findViewById(R.id.btnMagicEraser)
         btnPoseMode = findViewById(R.id.btnPoseMode)
@@ -659,6 +661,7 @@ class MainActivity : Activity() {
             clearResults()
             clearCreateResults()
             SmartMaskEngine.clearSamCache()
+            HairStyleStudioEngine.clearCache()
             stylizeSource?.recycle()
             stylizeSource = null
             canvas.clearImage()
@@ -838,6 +841,7 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.btnDlDelib).setOnClickListener { if (!busy) onCheckpointDownloadOrSelect(ModelDownloader.checkpoints.first { it.id == "delib6" }) }
         findViewById<Button>(R.id.btnDlSam).setOnClickListener { if (!busy) confirmDownloadSam() }
         findViewById<Button>(R.id.btnDlRmbg).setOnClickListener { if (!busy) confirmDownloadSpec(ModelDownloader.birefnetLite) }
+        findViewById<Button>(R.id.btnDlHairParser).setOnClickListener { if (!busy) confirmDownloadSpec(ModelDownloader.faceParser) }
         findViewById<Button>(R.id.btnDlLama).setOnClickListener { if (!busy) confirmDownloadSpec(ModelDownloader.lamaInpaint) }
         findViewById<Button>(R.id.btnDlDetailer).setOnClickListener { if (!busy) confirmDownloadDetailer() }
         findViewById<Button>(R.id.btnDlUpscaler).setOnClickListener { if (!busy) confirmDownloadSpec(ModelDownloader.esrganX2) }
@@ -853,6 +857,7 @@ class MainActivity : Activity() {
         }
         btnAutoMask.setOnClickListener { if (!busy && !restoringBlocks()) toggleAutoTapMask() }
         btnRemoveBg.setOnClickListener { if (!busy && !restoringBlocks()) startRemoveBackground() }
+        btnHairTryOn.setOnClickListener { if (!busy && !restoringBlocks()) openHairStyleStudio() }
         btnLamaErase.setOnClickListener { if (!busy && !restoringBlocks()) startLamaErase() }
         btnMagicEraser.setOnClickListener {
             if (busy || restoringBlocks()) return@setOnClickListener
@@ -3082,11 +3087,12 @@ class MainActivity : Activity() {
         val dlBtns = listOf(
             R.id.btnDlAbsReal, R.id.btnDlRv6, R.id.btnDlRv51, R.id.btnDlDelib,
             R.id.btnDlLora, R.id.btnDlMotion, R.id.btnDlDescribe, R.id.btnDlTurnip,
-            R.id.btnDlSam, R.id.btnDlRmbg, R.id.btnDlLama, R.id.btnDlDetailer, R.id.btnDlUpscaler, R.id.btnDlOpenPose,
+            R.id.btnDlSam, R.id.btnDlRmbg, R.id.btnDlHairParser, R.id.btnDlLama, R.id.btnDlDetailer, R.id.btnDlUpscaler, R.id.btnDlOpenPose,
             R.id.btnNpuDlRvHyper, R.id.btnNpuDlAbsReal, R.id.btnNpuDlRealisian, R.id.btnNpuDlMnn
         )
         btnAutoMask.isEnabled = !busy && hasSrc
         btnRemoveBg.isEnabled = !busy && (hasSrc || currentResult() != null)
+        btnHairTryOn.isEnabled = !busy && (hasSrc || currentResult() != null)
         btnLamaErase.isEnabled = !busy && (hasSrc || !LaMaEraserEngine.isInstalled(this))
         btnMagicEraser.isEnabled = !busy && (hasSrc || currentResult() != null)
         btnPoseMode.isEnabled = !busy && hasSrc
@@ -3979,6 +3985,22 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.btnDlRmbg).apply {
             text = if (rmbgOk) "✓ Downloaded: BiRefNet Lite (109 MB · Ready)" else "⬇ Get Remove BG · BiRefNet Lite (109 MB)"
             setBackgroundResource(if (rmbgOk) R.drawable.bg_mage_chip_active else R.drawable.bg_mage_btn_secondary)
+        }
+
+        val hairOk = ModelDownloader.isDownloaded(this, ModelDownloader.faceParser)
+        val hairPart = ModelDownloader.partBytes(this, ModelDownloader.faceParser)
+        findViewById<TextView>(R.id.txtHairParser).text = when {
+            hairOk -> "✓ Hair & Face Parser (Option 1 ONNX): Ready"
+            hairPart > 512 * 1024 -> "Hair & Face Parser (ONNX): ${hairPart / (1024 * 1024)} MB / 85 MB saved"
+            else -> "Hair & Face Parser (Option 1 ONNX): not downloaded (85 MB)"
+        }
+        findViewById<Button>(R.id.btnDlHairParser).apply {
+            text = when {
+                hairOk -> "✓ Downloaded: Hair & Face Parser (85 MB · Ready)"
+                hairPart > 512 * 1024 -> "⏯ Resume: Hair & Face Parser (${hairPart / (1024 * 1024)} MB / 85 MB)"
+                else -> "⬇ Get Hair & Face Parser · ONNX (85 MB)"
+            }
+            setBackgroundResource(if (hairOk) R.drawable.bg_mage_chip_active else R.drawable.bg_mage_btn_secondary)
         }
 
         val lamaOk = ModelDownloader.isDownloaded(this, ModelDownloader.lamaInpaint)
@@ -5264,6 +5286,184 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    private fun openHairStyleStudio() {
+        val target = currentResult() ?: canvas.image ?: run {
+            toast("Upload a portrait Source Image first")
+            return
+        }
+        val engineLabel = if (activeEngine == "npu") "LocalDream NPU" else "SD.cpp Pro"
+        val threads = editThreads.text.toString().toIntOrNull()?.coerceIn(1, 6) ?: 4
+        val pKey = HairStyleStudioEngine.photoKey(target)
+
+        HairStyleStudioUi.show(
+            ctx = this,
+            sourceImage = target,
+            engineLabel = engineLabel,
+            onDownloadParser = { ctrl ->
+                ctrl.setBusyUi(true, "⬇ Downloading Hair & Face Parser (85 MB)…")
+                val useMirror = chkUseMirror.isChecked
+                thread(name = "dl-hair-parser") {
+                    try {
+                        ModelDownloader.downloadSpec(this, ModelDownloader.faceParser, useMirror) { d, t ->
+                            val mbD = d / (1024 * 1024)
+                            val mbT = (t.coerceAtLeast(1L)) / (1024 * 1024)
+                            ui.post { ctrl.txtStatus.text = "⬇ Downloading Hair Parser: $mbD MB / $mbT MB…" }
+                        }
+                        ui.post {
+                            ctrl.setBusyUi(false, "✓ Hair & Face Parser ready! Tap Apply Hairstyle.")
+                            ctrl.refreshPresets()
+                            refreshDownloadButtonBadges()
+                        }
+                    } catch (t: Throwable) {
+                        ui.post {
+                            ctrl.setBusyUi(false, "Download failed: ${t.message}")
+                            toast("Hair Parser download failed: ${t.message}")
+                        }
+                    }
+                }
+            },
+            onSendMask = { ctrl, preset ->
+                if (!HairStyleStudioEngine.isInstalled(this)) {
+                    ctrl.txtStatus.text = "Download the 85 MB Hair & Face Parser first."
+                    return@show
+                }
+                ctrl.setBusyUi(true, "💇 Building ${preset.label} Hair Mask…")
+                thread(name = "hair-mask") {
+                    try {
+                        val masks = HairStyleStudioEngine.parseHairAndFace(this, target, preset, threads) { st ->
+                            ui.post { ctrl.txtStatus.text = st }
+                        }
+                        ui.post {
+                            canvas.applyMaskBitmap(masks.editMask, combineAdd = false, combineSub = false)
+                            masks.recycle()
+                            canvas.showResult = false
+                            editPrompt.setText(preset.prompt)
+                            updateUi()
+                            ctrl.setBusyUi(false, "✓ Hair mask applied to canvas!")
+                            ctrl.dialog.dismiss()
+                            toast("💇 Hair Mask applied! Tap Inpaint or adjust brush anytime.")
+                        }
+                    } catch (t: Throwable) {
+                        ui.post {
+                            ctrl.setBusyUi(false, "Hair mask error: ${t.message}")
+                            toast("Hair mask error: ${t.message}")
+                        }
+                    }
+                }
+            },
+            onApplyPreset = { ctrl, preset, strength, faceLock ->
+                if (!HairStyleStudioEngine.isInstalled(this)) {
+                    ctrl.txtStatus.text = "Download the 85 MB Hair & Face Parser first."
+                    return@show
+                }
+                val npuReady = activeEngine == "npu" && LocalDreamNpuEngine.isBinaryBundled(this) &&
+                    LocalDreamNpuEngine.firstInstalledSpec(this) != null
+                if (activeEngine != "npu" && loadedModelName == null) {
+                    ctrl.txtStatus.text = "Load an SD.cpp Inpaint model in Settings first (or switch to NPU)."
+                    toast("Load an Inpaint model first")
+                    return@show
+                }
+                if (activeEngine == "npu" && !npuReady) {
+                    ctrl.txtStatus.text = "Download an NPU model in Settings Card 2 first."
+                    toast("Download an NPU model first")
+                    return@show
+                }
+                val seed = Random.nextLong(0, Int.MAX_VALUE.toLong())
+                val started = System.currentTimeMillis()
+                ctrl.setBusyUi(true, "💇 Parsing hair & face for ${preset.label}…")
+                thread(name = "hair-tryon") {
+                    var masks: HairStyleStudioEngine.HairMasks? = null
+                    try {
+                        masks = HairStyleStudioEngine.parseHairAndFace(this, target, preset, threads) { st ->
+                            ui.post { ctrl.txtStatus.text = st }
+                        }
+                        if (masks.hairCoveragePercent < 0.2f) {
+                            ui.post {
+                                ctrl.txtStatus.text = "Little hair detected — expanding top region automatically…"
+                            }
+                        }
+                        ui.post { ctrl.txtStatus.text = "✨ Generating ${preset.label} on $engineLabel…" }
+                        val generated: Bitmap = if (activeEngine == "npu") {
+                            val spec = LocalDreamNpuEngine.firstInstalledSpec(this)?.let {
+                                if (LocalDreamNpuEngine.isInstalled(this, activeNpuSpec())) activeNpuSpec() else it
+                            } ?: throw IllegalStateException("No NPU model installed")
+                            val steps = (editNpuSteps.text.toString().toIntOrNull() ?: spec.defaultSteps).coerceIn(4, 40)
+                            val cfg = (editNpuCfg.text.toString().toFloatOrNull() ?: spec.defaultCfg).coerceIn(1.0f, 12.0f)
+                            LocalDreamNpuEngine.inpaint(
+                                ctx = this,
+                                spec = spec,
+                                image = target,
+                                mask = masks.editMask,
+                                prompt = preset.prompt,
+                                negativePrompt = HairStyleStudioEngine.NEGATIVE_PROMPT,
+                                steps = steps,
+                                cfg = cfg,
+                                strength = strength,
+                                seed = seed,
+                                onlyMasked = true,
+                                blend = true,
+                                colorMatch = true,
+                                feather = 0.045f,
+                            ) { st -> ui.post { ctrl.txtStatus.text = st } }
+                        } else {
+                            val p = readInpaintParams()
+                            val job = ImageOps.prepare(target, masks.editMask, true, p.size, 48, 0.045f)
+                                ?: throw IllegalStateException("Hair mask is empty on this image")
+                            val outRgb = SdNative.inpaint(
+                                job.rgb, job.mask, job.width, job.height,
+                                preset.prompt, HairStyleStudioEngine.NEGATIVE_PROMPT,
+                                p.steps, p.cfg, strength, seed, p.sampler, p.scheduler,
+                                p.clipSkip, p.tiling, 1, loraFile?.absolutePath, loraStrength()
+                            )
+                            val gen = ImageOps.fromRgb(outRgb, job.width, job.height)
+                            val comp = ImageOps.composite(target, masks.editMask, job, gen, blend = true, colorMatch = true)
+                            gen.recycle()
+                            comp
+                        }
+
+                        val finalBmp = if (faceLock) {
+                            val locked = HairStyleStudioEngine.compositeFaceLock(target, generated, masks.faceProtectMask)
+                            if (locked !== generated) generated.recycle()
+                            locked
+                        } else {
+                            generated
+                        }
+
+                        HairStyleStudioEngine.putCachedResult(pKey, preset.id, finalBmp)
+                        lastSeed = seed
+                        val secs = (System.currentTimeMillis() - started) / 1000.0
+                        ui.post {
+                            ctrl.refreshPresets()
+                            ctrl.setBusyUi(false, "✓ ${preset.label} ready in ${"%.1f".format(secs)}s · Drag slider to compare")
+                            appendLog("Hair Try-On (${preset.label}) done in ${"%.1f".format(secs)}s, faceLock=$faceLock, strength=$strength")
+                        }
+                        if (!finalBmp.isRecycled) finalBmp.recycle()
+                    } catch (t: Throwable) {
+                        ui.post {
+                            ctrl.setBusyUi(false, "Hair Try-On error: ${t.message}")
+                            appendLog("Hair Try-On error: ${t.message}")
+                            toast("Hair Try-On failed: ${t.message}")
+                        }
+                    } finally {
+                        masks?.recycle()
+                    }
+                }
+            },
+            onUseResult = { bmp, preset ->
+                val copy = bmp.copy(Bitmap.Config.ARGB_8888, false)
+                results += copy
+                resultSeeds += lastSeed
+                recordRecentInpaint(copy, lastSeed, "Hair: ${preset.shortLabel}", preset.prompt)
+                showResultAt(results.lastIndex)
+                scrollToOutputPreview()
+                toast("✓ ${preset.label} applied to Preview!")
+            },
+            onSaveResult = { bmp ->
+                saveResult(bmp)
+            }
+        )
     }
 
     private fun startRemoveBackground() {

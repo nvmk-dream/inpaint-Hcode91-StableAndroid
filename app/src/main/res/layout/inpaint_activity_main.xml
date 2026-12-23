@@ -631,6 +631,22 @@
                             android:textColor="#33475B" />
                     </LinearLayout>
 
+                    <!-- Row 5: 💇 Hair Try-On (Option 1 ONNX Face Parsing + Inpaint) -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnHairTryOn"
+                            style="@style/InpaintToolBtn"
+                            android:layout_width="match_parent"
+                            android:text="💇 Hair Try-On (Offline Studio)"
+                            android:textColor="#7C3AED"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
@@ -2445,6 +2461,34 @@
                                 android:text="⬇ Get Remove BG · BiRefNet Lite (109 MB)"
                                 android:textAllCaps="false"
                                 android:textColor="#0891B2"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginTop="12dp"
+                                android:layout_marginBottom="10dp"
+                                android:background="#B3DCEEF5" />
+
+                            <TextView
+                                android:id="@+id/txtHairParser"
+                                style="@style/InpaintLabel"
+                                android:layout_marginTop="0dp"
+                                android:text="Hair &amp; Face Parser (Option 1 ONNX): not downloaded (85 MB)" />
+
+                            <Button
+                                android:id="@+id/btnDlHairParser"
+                                android:layout_width="match_parent"
+                                android:layout_height="44dp"
+                                android:layout_marginTop="8dp"
+                                android:background="@drawable/bg_mage_btn_secondary"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:minHeight="44dp"
+                                android:text="⬇ Get Hair &amp; Face Parser · ONNX (85 MB)"
+                                android:textAllCaps="false"
+                                android:textColor="#7C3AED"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
