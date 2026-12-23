@@ -27,309 +27,75 @@
         android:orientation="vertical"
         android:visibility="visible">
 
-        <!-- Top Frosted Glass Header (No nested cards) -->
+        <!-- Pinned Top Bar: Load Model Only -->
         <LinearLayout
+            android:id="@+id/pinnedLoadModelBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_deluxe_header"
-            android:orientation="vertical"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:paddingStart="14dp"
-            android:paddingTop="10dp"
+            android:paddingTop="8dp"
             android:paddingEnd="14dp"
-            android:paddingBottom="10dp">
+            android:paddingBottom="8dp">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+            <TextView
+                android:id="@+id/txtModelQuick"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_mage_input"
+                android:clickable="true"
+                android:ellipsize="end"
+                android:focusable="true"
                 android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingBottom="8dp">
+                android:maxLines="1"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="No model · Tap to select or load"
+                android:textColor="#0E1B2B"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
 
-                <ImageView
-                    android:id="@+id/imgAppHeaderLogo"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="10dp"
-                    android:contentDescription="@string/inpaint_app_name"
-                    android:scaleType="centerCrop"
-                    android:src="@mipmap/ic_launcher_round" />
+            <Button
+                android:id="@+id/btnQuickLoad"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_mage_btn_primary"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="40dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="Load"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:letterSpacing="-0.01"
-                        android:text="@string/inpaint_app_name"
-                        android:textColor="#0E1B2B"
-                        android:textSize="18.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/txtAppVersion"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/inpaint_version_badge"
-                        android:textColor="#4B56E8"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <Button
-                    android:id="@+id/btnOpenGallery"
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:layout_marginEnd="6dp"
-                    android:background="@drawable/bg_mage_btn_secondary"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minWidth="0dp"
-                    android:minHeight="40dp"
-                    android:paddingStart="11dp"
-                    android:paddingEnd="11dp"
-                    android:text="🖼 Gallery"
-                    android:textAllCaps="false"
-                    android:textColor="#4B56E8"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <Button
-                    android:id="@+id/btnOpenSettings"
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_mage_btn_secondary"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minWidth="0dp"
-                    android:minHeight="40dp"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:text="⚙ Settings"
-                    android:textAllCaps="false"
-                    android:textColor="#0E1B2B"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <!-- Mode Tabs (Open translucent pills) -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <Button
-                    android:id="@+id/btnTabInpaint"
-                    style="@style/InpaintTabBtn"
-                    android:layout_marginEnd="5dp"
-                    android:layout_weight="1.35"
-                    android:background="@drawable/bg_mage_pill_active"
-                    android:text="Mask Inpaint" />
-
-                <Button
-                    android:id="@+id/btnTabCreate"
-                    style="@style/InpaintTabBtn"
-                    android:layout_marginEnd="5dp"
-                    android:layout_weight="1.35"
-                    android:background="@drawable/bg_mage_pill_inactive"
-                    android:text="Direct Edit" />
-
-                <Button
-                    android:id="@+id/btnTabText"
-                    style="@style/InpaintTabBtn"
-                    android:layout_marginEnd="5dp"
-                    android:layout_weight="0.85"
-                    android:background="@drawable/bg_mage_pill_inactive"
-                    android:text="Text" />
-
-                <Button
-                    android:id="@+id/btnTabVideo"
-                    style="@style/InpaintTabBtn"
-                    android:layout_weight="0.85"
-                    android:background="@drawable/bg_mage_pill_inactive"
-                    android:text="Video" />
-            </LinearLayout>
-
-            <!-- Engine Switcher Bar (SD.cpp Pro vs Honor NPU .zip) -->
-            <LinearLayout
-                android:id="@+id/rowEngineBar"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="7dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <Button
-                    android:id="@+id/btnEngineSdcpp"
-                    android:layout_width="0dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_mage_pill_active"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minWidth="0dp"
-                    android:minHeight="36dp"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
-                    android:text="🎨 SD.cpp Pro"
-                    android:textAllCaps="false"
-                    android:textColor="#FFFFFF"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
-
-                <Button
-                    android:id="@+id/btnEngineNpu"
-                    android:layout_width="0dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_mage_pill_inactive"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minWidth="0dp"
-                    android:minHeight="36dp"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
-                    android:text="⚡ Honor NPU .zip"
-                    android:textAllCaps="false"
-                    android:textColor="#33475B"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/txtEngineChip"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_mage_chip"
-                    android:paddingStart="9dp"
-                    android:paddingTop="5dp"
-                    android:paddingEnd="9dp"
-                    android:paddingBottom="5dp"
-                    android:text="GPU · FastVAE"
-                    android:textColor="#0891B2"
-                    android:textSize="10.5sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <!-- Active Model Selector + Load + Turbo -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="7dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/txtModelQuick"
-                    android:layout_width="0dp"
-                    android:layout_height="38dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_mage_input"
-                    android:clickable="true"
-                    android:ellipsize="end"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:maxLines="1"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:text="No model · Tap to select or load"
-                    android:textColor="#0E1B2B"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
-
-                <Button
-                    android:id="@+id/btnQuickLoad"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:layout_marginEnd="6dp"
-                    android:background="@drawable/bg_mage_btn_primary"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minWidth="0dp"
-                    android:minHeight="38dp"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:text="Load"
-                    android:textAllCaps="false"
-                    android:textColor="#FFFFFF"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <Button
-                    android:id="@+id/btnTurbo"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:background="@drawable/bg_mage_chip"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minWidth="0dp"
-                    android:minHeight="38dp"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:text="⚡ Turbo: OFF"
-                    android:textAllCaps="false"
-                    android:textColor="#0891B2"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="8dp"
-                android:background="#B3DCEEF5" />
-
-            <!-- Open Progress & Status Bar directly inside Header (No card inside header) -->
-            <ProgressBar
-                android:id="@+id/progress"
-                style="@android:style/Widget.Material.ProgressBar.Horizontal"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:max="100" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/txtStatus"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
-                    android:layout_weight="1"
-                    android:text="Select Source Image &amp; tap Load above"
-                    android:textColor="#33475B"
-                    android:textSize="12sp" />
-
-                <Button
-                    android:id="@+id/btnQuickLog"
-                    android:layout_width="wrap_content"
-                    android:layout_height="30dp"
-                    android:background="@drawable/bg_mage_chip"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minWidth="0dp"
-                    android:minHeight="30dp"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:text="Log"
-                    android:textAllCaps="false"
-                    android:textColor="#4B56E8"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+            <Button
+                android:id="@+id/btnTurbo"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_mage_chip"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="40dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="⚡ Turbo: OFF"
+                android:textAllCaps="false"
+                android:textColor="#0891B2"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Home Scroll Body: Open Frosted GlassCards -->
+        <!-- Full-Page Scroll Body: Everything except Load Model -->
         <ScrollView
             android:id="@+id/settingsScroll"
             android:layout_width="match_parent"
@@ -345,7 +111,244 @@
                 android:paddingStart="14dp"
                 android:paddingTop="10dp"
                 android:paddingEnd="14dp"
-                android:paddingBottom="16dp">
+                android:paddingBottom="24dp">
+
+                <!-- 0. Scrollable Frosted Header, Mode Tabs, Engine & Progress Card -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_mage_card"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingBottom="8dp">
+
+                        <ImageView
+                            android:id="@+id/imgAppHeaderLogo"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:layout_marginEnd="10dp"
+                            android:contentDescription="@string/inpaint_app_name"
+                            android:scaleType="centerCrop"
+                            android:src="@mipmap/ic_launcher_round" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:letterSpacing="-0.01"
+                                android:text="@string/inpaint_app_name"
+                                android:textColor="#0E1B2B"
+                                android:textSize="18.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/txtAppVersion"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/inpaint_version_badge"
+                                android:textColor="#4B56E8"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <Button
+                            android:id="@+id/btnOpenGallery"
+                            android:layout_width="wrap_content"
+                            android:layout_height="40dp"
+                            android:layout_marginEnd="6dp"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:minHeight="40dp"
+                            android:paddingStart="11dp"
+                            android:paddingEnd="11dp"
+                            android:text="🖼 Gallery"
+                            android:textAllCaps="false"
+                            android:textColor="#4B56E8"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnOpenSettings"
+                            android:layout_width="wrap_content"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:minHeight="40dp"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
+                            android:text="⚙ Settings"
+                            android:textAllCaps="false"
+                            android:textColor="#0E1B2B"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <!-- Mode Tabs (Open translucent pills) -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnTabInpaint"
+                            style="@style/InpaintTabBtn"
+                            android:layout_marginEnd="5dp"
+                            android:layout_weight="1.35"
+                            android:background="@drawable/bg_mage_pill_active"
+                            android:text="Mask Inpaint" />
+
+                        <Button
+                            android:id="@+id/btnTabCreate"
+                            style="@style/InpaintTabBtn"
+                            android:layout_marginEnd="5dp"
+                            android:layout_weight="1.35"
+                            android:background="@drawable/bg_mage_pill_inactive"
+                            android:text="Direct Edit" />
+
+                        <Button
+                            android:id="@+id/btnTabText"
+                            style="@style/InpaintTabBtn"
+                            android:layout_marginEnd="5dp"
+                            android:layout_weight="0.85"
+                            android:background="@drawable/bg_mage_pill_inactive"
+                            android:text="Text" />
+
+                        <Button
+                            android:id="@+id/btnTabVideo"
+                            style="@style/InpaintTabBtn"
+                            android:layout_weight="0.85"
+                            android:background="@drawable/bg_mage_pill_inactive"
+                            android:text="Video" />
+                    </LinearLayout>
+
+                    <!-- Engine Switcher Bar (SD.cpp Pro vs Honor NPU .zip) -->
+                    <LinearLayout
+                        android:id="@+id/rowEngineBar"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="7dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnEngineSdcpp"
+                            android:layout_width="0dp"
+                            android:layout_height="36dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_mage_pill_active"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:minHeight="36dp"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="8dp"
+                            android:text="🎨 SD.cpp Pro"
+                            android:textAllCaps="false"
+                            android:textColor="#FFFFFF"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnEngineNpu"
+                            android:layout_width="0dp"
+                            android:layout_height="36dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_mage_pill_inactive"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:minHeight="36dp"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="8dp"
+                            android:text="⚡ Honor NPU .zip"
+                            android:textAllCaps="false"
+                            android:textColor="#33475B"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/txtEngineChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_mage_chip"
+                            android:paddingStart="9dp"
+                            android:paddingTop="5dp"
+                            android:paddingEnd="9dp"
+                            android:paddingBottom="5dp"
+                            android:text="GPU · FastVAE"
+                            android:textColor="#0891B2"
+                            android:textSize="10.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="8dp"
+                        android:background="#B3DCEEF5" />
+
+                    <!-- Open Progress & Status Bar -->
+                    <ProgressBar
+                        android:id="@+id/progress"
+                        style="@android:style/Widget.Material.ProgressBar.Horizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:max="100" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/txtStatus"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:text="Select Source Image &amp; tap Load above"
+                            android:textColor="#33475B"
+                            android:textSize="12sp" />
+
+                        <Button
+                            android:id="@+id/btnQuickLog"
+                            android:layout_width="wrap_content"
+                            android:layout_height="30dp"
+                            android:background="@drawable/bg_mage_chip"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:minHeight="30dp"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
+                            android:text="Log"
+                            android:textAllCaps="false"
+                            android:textColor="#4B56E8"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
 
                 <!-- 1. Source Image [ + ] & Mask Canvas Card (Gold GlassCard) -->
                 <FrameLayout
@@ -1246,119 +1249,116 @@
                     </LinearLayout>
                 </LinearLayout>
 
+                <!-- 6. Action Bar & Instant Erasers (Scrolls with full page) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_mage_bottom_bar"
+                    android:orientation="vertical"
+                    android:padding="10dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnMageClear"
+                            android:layout_width="0dp"
+                            android:layout_height="46dp"
+                            android:layout_marginEnd="10dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minHeight="46dp"
+                            android:text="Clear"
+                            android:textAllCaps="false"
+                            android:textColor="#0E1B2B"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnGenerate"
+                            android:layout_width="0dp"
+                            android:layout_height="46dp"
+                            android:layout_weight="1.8"
+                            android:background="@drawable/bg_mage_btn_primary"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minHeight="46dp"
+                            android:text="Inpaint"
+                            android:textAllCaps="false"
+                            android:textColor="#FFFFFF"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnCancel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="46dp"
+                            android:layout_marginStart="10dp"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:enabled="false"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minHeight="46dp"
+                            android:paddingStart="14dp"
+                            android:paddingEnd="14dp"
+                            android:text="Cancel"
+                            android:textAllCaps="false"
+                            android:textColor="#DC2626"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <!-- Instant Eraser Row directly below Clear & Inpaint -->
+                    <LinearLayout
+                        android:id="@+id/rowBottomErasers"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnLamaErase"
+                            android:layout_width="0dp"
+                            android:layout_height="42dp"
+                            android:layout_marginEnd="10dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minHeight="42dp"
+                            android:singleLine="true"
+                            android:text="⚡ LaMa Erase"
+                            android:textAllCaps="false"
+                            android:textColor="#0D9488"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnMagicEraser"
+                            android:layout_width="0dp"
+                            android:layout_height="42dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_mage_btn_secondary"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minHeight="42dp"
+                            android:singleLine="true"
+                            android:text="🪄 SD Eraser"
+                            android:textAllCaps="false"
+                            android:textColor="#BE185D"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
             </LinearLayout>
         </ScrollView>
-
-        <!-- Sticky Frosted Bottom Bar -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
-            android:layout_marginTop="4dp"
-            android:layout_marginEnd="14dp"
-            android:layout_marginBottom="10dp"
-            android:background="@drawable/bg_mage_bottom_bar"
-            android:orientation="vertical"
-            android:padding="8dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <Button
-                    android:id="@+id/btnMageClear"
-                    android:layout_width="0dp"
-                    android:layout_height="46dp"
-                    android:layout_marginEnd="10dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_mage_btn_secondary"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minHeight="46dp"
-                    android:text="Clear"
-                    android:textAllCaps="false"
-                    android:textColor="#0E1B2B"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <Button
-                    android:id="@+id/btnGenerate"
-                    android:layout_width="0dp"
-                    android:layout_height="46dp"
-                    android:layout_weight="1.8"
-                    android:background="@drawable/bg_mage_btn_primary"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minHeight="46dp"
-                    android:text="Inpaint"
-                    android:textAllCaps="false"
-                    android:textColor="#FFFFFF"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <Button
-                    android:id="@+id/btnCancel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="46dp"
-                    android:layout_marginStart="10dp"
-                    android:background="@drawable/bg_mage_btn_secondary"
-                    android:enabled="false"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minHeight="46dp"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:text="Cancel"
-                    android:textAllCaps="false"
-                    android:textColor="#DC2626"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
-            </LinearLayout>
-
-            <!-- Instant Eraser Row directly below Clear & Inpaint -->
-            <LinearLayout
-                android:id="@+id/rowBottomErasers"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="horizontal">
-
-                <Button
-                    android:id="@+id/btnLamaErase"
-                    android:layout_width="0dp"
-                    android:layout_height="42dp"
-                    android:layout_marginEnd="10dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_mage_btn_secondary"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minHeight="42dp"
-                    android:singleLine="true"
-                    android:text="⚡ LaMa Erase"
-                    android:textAllCaps="false"
-                    android:textColor="#0D9488"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <Button
-                    android:id="@+id/btnMagicEraser"
-                    android:layout_width="0dp"
-                    android:layout_height="42dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_mage_btn_secondary"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minHeight="42dp"
-                    android:singleLine="true"
-                    android:text="🪄 SD Eraser"
-                    android:textAllCaps="false"
-                    android:textColor="#BE185D"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-        </LinearLayout>
     </LinearLayout>
 
     <!-- ==================== SCREEN 2: DREAM DIFFUSION STYLE OPEN SETTINGS SCREEN ==================== -->
